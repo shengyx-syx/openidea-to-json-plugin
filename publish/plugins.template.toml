@@ -1,0 +1,8 @@
+# Copy to l0ng-ai/openidea-plugins: plugins/<publisher>.to-json.toml
+# Replace <publisher>, <github-login>, <repo-name>, <sha256>.
+repository = "https://github.com/<github-login>/<repo-name>"
+
+[[versions]]
+version = "1.0.0"
+package = "https://github.com/<github-login>/<repo-name>/releases/download/v1.0.0/<publisher>.to-json-1.0.0.oiplugin"
+sha256 = "<sha256>"

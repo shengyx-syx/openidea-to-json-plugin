@@ -1,0 +1,50 @@
+id = "shengyx-syx.to-json"
+name = "ToString to JSON"
+version = "1.0.0"
+description = "Convert Java / Kotlin toString() object strings (Lombok, Apache Commons ToStringBuilder, maps, lists) into formatted JSON."
+authors = ["shengyx-syx"]
+license = "MIT"
+icon = "icons/to-json.svg"
+categories = ["tools"]
+engines.openidea = "^1.3"
+wasm = "dist/plugin.wasm"
+activation = ["on-view:to-json-window", "on-command:*"]
+
+[capabilities]
+required = ["editor.read"]
+# Optional: users choose whether to grant these at install or revoke them in Settings › Plugins.
+optional = ["editor.write", "clipboard"]
+
+[[contributes.views]]
+id = "to-json-window"
+title = "ToString to JSON"
+icon = "icons/to-json.svg"
+location = "right"
+
+[[contributes.commands]]
+id = "open-window"
+title = "ToString to JSON: Open Tool Window"
+category = "ToString to JSON"
+
+[[contributes.commands]]
+id = "convert-selection"
+title = "ToString to JSON: Convert Selection"
+category = "ToString to JSON"
+when = "editorFocus"
+
+[[contributes.commands]]
+id = "convert-input"
+title = "ToString to JSON: Paste and Convert"
+category = "ToString to JSON"
+
+[[contributes.menus]]
+menu = "editor.context"
+command = "convert-selection"
+
+[[contributes.keymaps]]
+command = "convert-selection"
+key = "Ctrl+Alt+J"
+mac = "Meta+Alt+J"
+
+[contributes.settings]
+schema = "settings.schema.json"

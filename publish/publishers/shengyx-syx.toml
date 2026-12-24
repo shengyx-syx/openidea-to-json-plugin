@@ -1,0 +1,5 @@
+# Copy to l0ng-ai/openidea-plugins: publishers/shengyx-syx.toml
+name = "shengyx-syx"
+owners = ["shengyx-syx"]
+keys = ["D77bjpnkTW56F9iaKFG0dTibakFsyxOj5H/dnZPqfGY="]
+revoked-keys = []

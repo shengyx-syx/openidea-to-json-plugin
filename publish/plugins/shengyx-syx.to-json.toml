@@ -1,0 +1,7 @@
+# Copy to l0ng-ai/openidea-plugins: plugins/shengyx-syx.to-json.toml
+repository = "https://github.com/shengyx-syx/openidea-to-json-plugin"
+
+[[versions]]
+version = "1.0.0"
+package = "https://github.com/shengyx-syx/openidea-to-json-plugin/releases/download/v1.0.0/shengyx-syx.to-json-1.0.0.oiplugin"
+sha256 = "5c6ad3db414053be6b597f26f04d1078ba0c5ee85571eec1ebbfce056f1b736d"

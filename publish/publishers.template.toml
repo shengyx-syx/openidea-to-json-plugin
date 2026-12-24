@@ -1,0 +1,6 @@
+# Copy to l0ng-ai/openidea-plugins: publishers/<publisher>.toml
+# Replace <publisher>, <Your Display Name>, <github-login>, <public-key-base64>.
+name = "<Your Display Name>"
+owners = ["<github-login>"]
+keys = ["<public-key-base64>"]
+revoked-keys = []

@@ -1,0 +1,465 @@
+<style>
+  /* Fallbacks for standalone viewing; inside OpenIDEA the frame sets these inline. */
+  :root {
+    color-scheme: dark;
+    --openidea-bg: #191a1c;
+    --openidea-bg-elevated: #212326;
+    --openidea-bg-hover: #2e2f30;
+    --openidea-bg-selected: #2e4d89;
+    --openidea-bg-input: #191a1c;
+    --openidea-fg: #d8dade;
+    --openidea-fg-strong: #f0f1f3;
+    --openidea-fg-muted: #8c8f95;
+    --openidea-border: #323438;
+    --openidea-focus-ring: #3871e1;
+    --openidea-accent: #3871e1;
+    --openidea-fg-on-accent: #ffffff;
+    --openidea-danger: #f57e84;
+    --openidea-warning: #d59637;
+    --openidea-success: #6db083;
+    --openidea-info: #548af7;
+    --openidea-link: #71a1fe;
+    --openidea-font-ui: system-ui, -apple-system, "Segoe UI", sans-serif;
+    --openidea-font-mono: ui-monospace, Consolas, monospace;
+    --openidea-font-size: 12px;
+    /* Font scale: 1.1667 => 14px editor text. Overwritten on render by the plugin. */
+    --k: 1.1667;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    color: var(--openidea-fg);
+    font-family: var(--openidea-font-ui, system-ui, sans-serif);
+    font-size: calc(12px * var(--k));
+    -webkit-font-smoothing: antialiased;
+  }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-thumb { background: var(--openidea-border); border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--openidea-fg-muted); }
+  ::-webkit-scrollbar-track { background: transparent; }
+
+  .wrap { display: flex; flex-direction: column; height: calc(100vh - 8px); padding: 10px 12px 8px; gap: 9px; }
+
+  /* Header */
+  .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
+  .logo {
+    width: calc(28px * var(--k)); height: calc(28px * var(--k)); flex: none; display: grid; place-items: center;
+    border-radius: 8px; font-family: var(--openidea-font-mono, monospace);
+    font-size: calc(13px * var(--k)); font-weight: 700; letter-spacing: -0.5px;
+    color: var(--openidea-accent);
+    background: color-mix(in srgb, var(--openidea-accent) 14%, transparent);
+    border: 1px solid color-mix(in srgb, var(--openidea-accent) 30%, transparent);
+  }
+  .brand-title { font-size: calc(13px * var(--k)); font-weight: 600; line-height: 1.2; color: var(--openidea-fg-strong); }
+  .brand-sub { font-size: calc(10.5px * var(--k)); color: var(--openidea-fg-muted); margin-top: 2px; }
+  .actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+  .btn, .select {
+    height: calc(27px * var(--k)); padding: 0 calc(9px * var(--k)); display: inline-flex; align-items: center; gap: 5px;
+    font: inherit; font-size: calc(11.5px * var(--k)); white-space: nowrap; cursor: pointer;
+    color: var(--openidea-fg); background: var(--openidea-bg-elevated);
+    border: 1px solid var(--openidea-border); border-radius: 6px;
+    transition: background .12s ease, border-color .12s ease, opacity .12s ease;
+  }
+  .select { padding-right: 4px; }
+  .btn svg { width: calc(13px * var(--k)); height: calc(13px * var(--k)); flex: none; }
+  .btn:hover { background: var(--openidea-bg-hover); border-color: var(--openidea-focus-ring); }
+  .btn:active { transform: translateY(0.5px); }
+  .btn.primary {
+    background: var(--openidea-accent); color: var(--openidea-fg-on-accent);
+    border-color: transparent; font-weight: 500;
+    box-shadow: 0 1px 3px color-mix(in srgb, var(--openidea-accent) 28%, transparent);
+  }
+  .btn.primary:hover { background: color-mix(in srgb, var(--openidea-accent) 88%, var(--openidea-fg-strong)); }
+  .btn:disabled { opacity: .45; cursor: default; box-shadow: none; transform: none; }
+  .btn:disabled:hover { background: var(--openidea-bg-elevated); border-color: var(--openidea-border); }
+  .btn.primary:disabled:hover { background: var(--openidea-accent); border-color: transparent; }
+
+  /* Options strip */
+  .options {
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    padding: 5px 8px; border-radius: 8px;
+    background: var(--openidea-bg-elevated); border: 1px solid var(--openidea-border);
+  }
+  .opt {
+    display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px;
+    border-radius: 5px; font-size: calc(11.5px * var(--k)); color: var(--openidea-fg-muted);
+    cursor: pointer; user-select: none; transition: background .12s, color .12s;
+  }
+  .opt:hover { background: var(--openidea-bg-hover); color: var(--openidea-fg); }
+  .opt.active { color: var(--openidea-fg); }
+  .opt input {
+    appearance: none; -webkit-appearance: none;
+    width: calc(14px * var(--k)); height: calc(14px * var(--k)); margin: 0;
+    border: 1px solid var(--openidea-fg-muted); border-radius: 4px;
+    background: var(--openidea-bg-input); display: grid; place-items: center; cursor: pointer;
+  }
+  .opt input:checked { background: var(--openidea-accent); border-color: var(--openidea-accent); }
+  .opt input:checked::after {
+    content: "\2713"; color: var(--openidea-fg-on-accent); font-size: calc(10px * var(--k)); font-weight: 700;
+    line-height: 1;
+  }
+  .opt-note { font-size: calc(11px * var(--k)); color: var(--openidea-fg-muted); }
+
+  /* Font size control */
+  .font-ctrl {
+    display: inline-flex; align-items: center; gap: 0; margin-left: auto;
+    height: calc(25px * var(--k)); border: 1px solid var(--openidea-border);
+    border-radius: 6px; overflow: hidden; background: var(--openidea-bg-input);
+  }
+  .font-ctrl button {
+    height: 100%; border: 0; padding: 0 calc(7px * var(--k)); cursor: pointer;
+    font: inherit; font-size: calc(11px * var(--k)); color: var(--openidea-fg);
+    background: transparent; display: inline-flex; align-items: center; justify-content: center;
+    transition: background .12s ease;
+  }
+  .font-ctrl button:hover { background: var(--openidea-bg-hover); }
+  .font-ctrl button:disabled { opacity: .4; cursor: default; }
+  .font-ctrl button:disabled:hover { background: transparent; }
+  .font-ctrl .font-minus { font-size: calc(12px * var(--k)); font-weight: 600; letter-spacing: -0.5px; border-right: 1px solid var(--openidea-border); }
+  .font-ctrl .font-plus  { font-size: calc(12px * var(--k)); font-weight: 600; letter-spacing: -0.5px; border-left: 1px solid var(--openidea-border); }
+  .font-ctrl .font-val {
+    min-width: calc(42px * var(--k)); padding: 0 4px; text-align: center; cursor: pointer;
+    font-family: var(--openidea-font-mono, monospace); font-size: calc(11px * var(--k));
+    color: var(--openidea-accent); user-select: none;
+  }
+  .font-ctrl .font-val:hover { background: var(--openidea-bg-hover); }
+
+  /* Editor cards */
+  .panes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; flex: 1; min-height: 0; }
+  .pane {
+    display: flex; flex-direction: column; min-height: 0; overflow: hidden;
+    border-radius: 8px; border: 1px solid var(--openidea-border);
+    background: var(--openidea-bg-elevated);
+  }
+  .pane-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 7px 11px; border-bottom: 1px solid var(--openidea-border);
+    background: color-mix(in srgb, var(--openidea-bg-hover) 35%, transparent);
+  }
+  .pane-title { display: flex; align-items: center; gap: 7px; font-size: calc(11.5px * var(--k)); font-weight: 600; color: var(--openidea-fg-strong); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; }
+  .dot.in { background: var(--openidea-warning); }
+  .dot.out { background: var(--openidea-success); }
+  .count { font-family: var(--openidea-font-mono, monospace); font-size: calc(10.5px * var(--k)); color: var(--openidea-fg-muted); }
+  .pane-body { position: relative; flex: 1; min-height: 0; display: flex; }
+
+  .editor {
+    flex: 1; width: 100%; margin: 0; border: 0; outline: none; resize: none;
+    padding: calc(10px * var(--k)) calc(12px * var(--k)); background: var(--openidea-bg-input); color: var(--openidea-fg);
+    font-family: var(--openidea-font-mono, ui-monospace, monospace);
+    font-size: calc(12px * var(--k)); line-height: 1.6; tab-size: 2;
+    overflow: auto; white-space: pre-wrap; word-break: break-word;
+  }
+  textarea.editor::placeholder { color: var(--openidea-fg-muted); opacity: .8; }
+  textarea.editor:focus { box-shadow: inset 0 0 0 1px var(--openidea-focus-ring); }
+  .empty-state {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 8px; padding: 18px;
+    text-align: center; pointer-events: none; color: var(--openidea-fg-muted);
+  }
+  .empty-state[hidden] { display: none; }
+  .empty-icon {
+    width: calc(34px * var(--k)); height: calc(34px * var(--k)); display: grid; place-items: center; border-radius: 9px;
+    font-family: var(--openidea-font-mono, monospace); font-size: calc(15px * var(--k));
+    color: var(--openidea-fg-muted); background: var(--openidea-bg-hover);
+    border: 1px dashed var(--openidea-border);
+  }
+  .empty-title { font-size: calc(12px * var(--k)); color: var(--openidea-fg); font-weight: 500; }
+  .empty-hint { font-size: calc(11px * var(--k)); line-height: 1.5; max-width: 280px; }
+  .error-box {
+    flex: 1; margin: 10px; padding: 10px 12px; border-radius: 6px;
+    font-size: calc(12px * var(--k)); line-height: 1.55; color: var(--openidea-danger);
+    background: color-mix(in srgb, var(--openidea-danger) 10%, transparent);
+    border: 1px solid color-mix(in srgb, var(--openidea-danger) 35%, transparent);
+    overflow: auto; white-space: pre-wrap; word-break: break-word;
+  }
+  .error-box[hidden] { display: none; }
+
+  /* JSON syntax colours */
+  .j-key { color: var(--openidea-link); }
+  .j-str { color: var(--openidea-success); }
+  .j-num { color: var(--openidea-warning); }
+  .j-kw  { color: var(--openidea-info); font-weight: 600; }
+  .j-punc { color: var(--openidea-fg-muted); }
+
+  /* Status bar */
+  .status {
+    display: flex; align-items: center; gap: 7px; min-height: 16px;
+    font-size: calc(11px * var(--k)); color: var(--openidea-fg-muted);
+  }
+  .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--openidea-fg-muted); flex: none; }
+  .status.ok { color: var(--openidea-success); }
+  .status.ok .status-dot { background: var(--openidea-success); }
+  .status.err { color: var(--openidea-danger); }
+  .status.err .status-dot { background: var(--openidea-danger); }
+  .status-tip { margin-left: auto; opacity: .8; color: var(--openidea-fg-muted); }
+  .status.err .status-tip, .status.ok .status-tip { color: var(--openidea-fg-muted); }
+
+  @media (max-width: 620px) {
+    .panes { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
+    .opt-note, .status-tip { display: none; }
+  }
+</style>
+<div class="wrap">
+  <div class="toolbar">
+    <div class="brand">
+      <div class="logo">{}</div>
+      <div>
+        <div class="brand-title">ToString 转 JSON</div>
+        <div class="brand-sub">粘贴即解析 · 兼容 Java / Lombok / Apache Commons</div>
+      </div>
+    </div>
+    <div class="actions">
+      <select class="select" id="sampleType" title="选择示例格式">
+        <option value="java">Java 嵌套对象</option>
+        <option value="lombok">Lombok @ToString</option>
+        <option value="list">List 列表</option>
+        <option value="map">Map 映射</option>
+        <option value="commons">Apache Commons</option>
+        <option value="escape">转义字符</option>
+      </select>
+      <button class="btn" id="sample" title="填入示例字符串">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2.5h5l3 3V13a.5.5 0 0 1-.5.5h-7A.5.5 0 0 1 4 13V3a.5.5 0 0 1 .5-.5Z"/><path d="M9 2.5V5.5h3M6 8.5h4M6 11h3"/></svg>
+        填入示例
+      </button>
+      <button class="btn" id="clear" title="清空输入与结果">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4.5h10M6 4.5V3h4v1.5M4.5 4.5l.6 9h5.8l.6-9M7 7v4M9 7v4"/></svg>
+        清空
+      </button>
+      <button class="btn primary" id="copy" disabled title="复制 JSON 到剪贴板">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5.5" y="5.5" width="8" height="8" rx="1.2"/><path d="M10.5 5.5V3.7A1.2 1.2 0 0 0 9.3 2.5H3.7A1.2 1.2 0 0 0 2.5 3.7v5.6a1.2 1.2 0 0 0 1.2 1.2h1.8"/></svg>
+        复制 JSON
+      </button>
+    </div>
+  </div>
+
+  <div class="options" id="options">
+    <label class="opt" id="prettyLabel"><input type="checkbox" id="pretty" checked> 格式化缩进</label>
+    <label class="opt" id="typeLabel"><input type="checkbox" id="includeType"> 保留类名 (_type)</label>
+    <span class="opt-note">由内置 Rust 解析器实时转换</span>
+    <div class="font-ctrl" title="调节字号（Ctrl/Cmd + 滚轮；点击中间数值恢复默认）">
+      <button class="font-minus" id="fontMinus" title="缩小字号">A−</button>
+      <span class="font-val" id="fontVal" title="点击恢复默认 14px">14px</span>
+      <button class="font-plus" id="fontPlus" title="放大字号">A+</button>
+    </div>
+  </div>
+
+  <div class="panes">
+    <div class="pane">
+      <div class="pane-head">
+        <span class="pane-title"><span class="dot in"></span>toString 字符串</span>
+        <span class="count" id="inLen">0 字符</span>
+      </div>
+      <div class="pane-body">
+        <textarea id="input" class="editor" spellcheck="false" placeholder="粘贴 Java / Kotlin 对象的 toString() 结果，例如：&#10;User{id=1, name='Alice', tags=['vip','beta']}"></textarea>
+      </div>
+    </div>
+    <div class="pane">
+      <div class="pane-head">
+        <span class="pane-title"><span class="dot out"></span>JSON 结果</span>
+        <span class="count" id="outLen">0 字符</span>
+      </div>
+      <div class="pane-body">
+        <pre id="output" class="editor" hidden></pre>
+        <div class="error-box" id="errorBox" hidden></div>
+        <div class="empty-state" id="empty">
+          <div class="empty-icon">{}</div>
+          <div class="empty-title">等待 toString 字符串</div>
+          <div class="empty-hint">在左侧粘贴内容，或点击「填入示例」立即预览转换结果</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="status" id="status">
+    <span class="status-dot"></span>
+    <span id="statusText">输入即实时转换</span>
+    <span class="status-tip">标题栏按钮可读取 / 替换编辑器选区</span>
+  </div>
+</div>
+<script>
+  const input = document.getElementById('input');
+  const output = document.getElementById('output');
+  const errorBox = document.getElementById('errorBox');
+  const empty = document.getElementById('empty');
+  const pretty = document.getElementById('pretty');
+  const includeType = document.getElementById('includeType');
+  const copyBtn = document.getElementById('copy');
+  const status = document.getElementById('status');
+  const statusText = document.getElementById('statusText');
+  const inLen = document.getElementById('inLen');
+  const outLen = document.getElementById('outLen');
+  const sampleType = document.getElementById('sampleType');
+  const fontVal = document.getElementById('fontVal');
+  const fontMinus = document.getElementById('fontMinus');
+  const fontPlus = document.getElementById('fontPlus');
+  const SAMPLES = {
+    java: "User{id=10086, name='Alice', active=true, balance=1234.56, tags=['vip', 'beta', '中文用户'], address=Address{city='Beijing', zip='100000'}, roles=[Role{id=1, name='ADMIN'}, Role{id=2, name='USER'}], deletedAt=null}",
+    lombok: "Person(name=Alice, age=28, city=null)",
+    list: "[Item{id=1}, 'two', 3, true, null, [a, b]]",
+    map: "{k1='v1', k2=2, k3=[a, b], nested={x=1, y=false}}",
+    commons: "Person@1a2b3c[name=Alice, age=30, tags={vip, beta}, address=Address@4d5e6f[city=Beijing, zip=100000], active=true, score=null]",
+    escape: "Text{a='line1\\nline2', b=\"say \\\"hi\\\", ok\", c='C:\\\\tmp\\\\x', d='\\u4e2d'}"
+  };
+
+  let seq = 0;
+  let lastJson = '';
+
+  /* ---- Font size: 11px .. 24px, default 14px, persisted by the plugin ---- */
+  const BASE_PX = 12;
+  const MIN_PX = 11;
+  const MAX_PX = 24;
+  const DEFAULT_PX = 14;
+  let fontPx = DEFAULT_PX;
+
+  function applyFont(px, notify) {
+    const next = Math.max(MIN_PX, Math.min(MAX_PX, Math.round(px)));
+    fontPx = next;
+    document.documentElement.style.setProperty('--k', (next / BASE_PX).toFixed(4));
+    fontVal.textContent = next + 'px';
+    fontMinus.disabled = next <= MIN_PX;
+    fontPlus.disabled = next >= MAX_PX;
+    if (notify && typeof openidea !== 'undefined') {
+      openidea.postMessage(JSON.stringify({ op: 'font', scale: next / BASE_PX }));
+    }
+  }
+
+  const initialK = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--k'));
+  applyFont(Number.isFinite(initialK) && initialK > 0 ? initialK * BASE_PX : DEFAULT_PX, false);
+  fontMinus.onclick = () => applyFont(fontPx - 1, true);
+  fontPlus.onclick = () => applyFont(fontPx + 1, true);
+  fontVal.onclick = () => applyFont(DEFAULT_PX, true);
+
+  // Ctrl/Cmd + wheel over the window, or Ctrl/Cmd + = / - / 0
+  document.addEventListener('wheel', (e) => {
+    if (!(e.ctrlKey || e.metaKey)) return;
+    e.preventDefault();
+    applyFont(fontPx + (e.deltaY < 0 ? 1 : -1), true);
+  }, { passive: false });
+
+  window.addEventListener('keydown', (e) => {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+    if (e.key === '=' || e.key === '+') { e.preventDefault(); applyFont(fontPx + 1, true); }
+    else if (e.key === '-' || e.key === '_') { e.preventDefault(); applyFont(fontPx - 1, true); }
+    else if (e.key === '0') { e.preventDefault(); applyFont(DEFAULT_PX, true); }
+  });
+  /* ---- End font size ---- */
+
+  function setStatus(text, kind) {
+    statusText.textContent = text;
+    status.className = 'status' + (kind ? ' ' + kind : '');
+  }
+
+  function syncOptionStyles() {
+    document.getElementById('prettyLabel').classList.toggle('active', pretty.checked);
+    document.getElementById('typeLabel').classList.toggle('active', includeType.checked);
+  }
+
+  function escapeHtml(s) {
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function highlightJson(src) {
+    return escapeHtml(src).replace(
+      /("(?:\\.|[^"\\])*"\s*:)|("(?:\\.|[^"\\])*")|\b(true|false|null)\b|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g,
+      (m, key, str, kw, num) => {
+        if (key) {
+          const i = key.lastIndexOf('"') + 1;
+          return '<span class="j-key">' + key.slice(0, i) + '</span><span class="j-punc">' + key.slice(i) + '</span>';
+        }
+        if (str) return '<span class="j-str">' + str + '</span>';
+        if (kw) return '<span class="j-kw">' + kw + '</span>';
+        if (num) return '<span class="j-num">' + num + '</span>';
+        return m;
+      }
+    );
+  }
+
+  function showOutput(json) {
+    lastJson = json;
+    output.innerHTML = json ? highlightJson(json) : '';
+    output.hidden = !json;
+    errorBox.hidden = true;
+    empty.hidden = !!json;
+    copyBtn.disabled = !json;
+    outLen.textContent = json.length + ' 字符';
+  }
+
+  function showError(msg) {
+    lastJson = '';
+    output.hidden = true;
+    output.innerHTML = '';
+    empty.hidden = true;
+    errorBox.textContent = msg;
+    errorBox.hidden = false;
+    copyBtn.disabled = true;
+    outLen.textContent = '0 字符';
+    setStatus('解析失败', 'err');
+  }
+
+  function schedule() {
+    const text = input.value;
+    inLen.textContent = text.length + ' 字符';
+    if (!text.trim()) {
+      showOutput('');
+      setStatus('等待输入 toString 字符串');
+      return;
+    }
+    if (typeof openidea === 'undefined') return;
+    const id = ++seq;
+    openidea.postMessage(JSON.stringify({
+      op: 'convert', seq: id, text,
+      pretty: pretty.checked, includeType: includeType.checked
+    }));
+  }
+
+  input.addEventListener('input', schedule);
+  pretty.addEventListener('change', () => { syncOptionStyles(); schedule(); });
+  includeType.addEventListener('change', () => { syncOptionStyles(); schedule(); });
+  window.addEventListener('resize', syncOptionStyles);
+
+  copyBtn.onclick = async () => {
+    if (!lastJson) return;
+    // The sandboxed WebView frame has no clipboard access; delegate to the plugin.
+    if (typeof openidea !== 'undefined') {
+      openidea.postMessage(JSON.stringify({ op: 'copy' }));
+      setStatus('正在复制…');
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(lastJson);
+      setStatus('已复制 JSON 到剪贴板', 'ok');
+    } catch {
+      setStatus('复制失败，请手动选中结果复制', 'err');
+    }
+  };
+  const fillSample = () => { input.value = SAMPLES[sampleType.value] || SAMPLES.java; schedule(); };
+  document.getElementById('sample').onclick = fillSample;
+  sampleType.addEventListener('change', fillSample);
+  document.getElementById('clear').onclick = () => { input.value = ''; schedule(); input.focus(); };
+
+  if (typeof openidea !== 'undefined') {
+    openidea.onMessage((raw) => {
+      let m;
+      try { m = JSON.parse(raw); } catch { return; }
+      if (m.op === 'text') {
+        input.value = m.text || '';
+        schedule();
+      } else if (m.op === 'result' && m.seq === seq) {
+        if (m.error) showError(m.error);
+        else {
+          showOutput(m.json || '');
+          setStatus('转换成功', 'ok');
+        }
+      } else if (m.op === 'copied') {
+        if (m.ok) setStatus('已复制 JSON 到剪贴板', 'ok');
+        else setStatus(m.error || '复制失败，请手动选中结果复制', 'err');
+      }
+    });
+  }
+
+  syncOptionStyles();
+  schedule();
+</script>

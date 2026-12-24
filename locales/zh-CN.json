@@ -1,0 +1,12 @@
+{
+  "ToString to JSON": "ToString 转 JSON",
+  "ToString to JSON: Convert Selection": "ToString 转 JSON: 转换选中文本",
+  "ToString to JSON: Paste and Convert": "ToString 转 JSON: 粘贴并转换",
+  "ToString to JSON: Open Tool Window": "ToString 转 JSON: 打开工具窗口",
+  "Use Selection": "读取编辑器选区",
+  "Apply to Editor": "替换编辑器选区",
+  "Pretty-print JSON": "格式化缩进",
+  "Indent the JSON output with 2 spaces; disable for a single line.": "使用 2 空格缩进输出 JSON；关闭则输出单行。",
+  "Include class name": "保留类名",
+  "Add a \"_type\" field containing the class name from toString(), e.g. \"User\".": "在结果中加入 \"_type\" 字段保存 toString() 的类名，例如 \"User\"。"
+}

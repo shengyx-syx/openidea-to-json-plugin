@@ -1,0 +1,16 @@
+{
+  "properties": {
+    "pretty": {
+      "type": "boolean",
+      "title": "Pretty-print JSON",
+      "description": "Indent the JSON output with 2 spaces; disable for a single line.",
+      "default": true
+    },
+    "includeType": {
+      "type": "boolean",
+      "title": "Include class name",
+      "description": "Add a \"_type\" field containing the class name from toString(), e.g. \"User\".",
+      "default": false
+    }
+  }
+}
