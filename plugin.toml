@@ -1,4 +1,4 @@
-id = "shengyx-syx.to-json"
+id = "str.to-json"
 name = "ToString to JSON"
 version = "1.0.0"
 description = "Convert Java / Kotlin toString() object strings (Lombok, Apache Commons ToStringBuilder, maps, lists) into formatted JSON."

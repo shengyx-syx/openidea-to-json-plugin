@@ -1,0 +1,5 @@
+# Copy to l0ng-ai/openidea-plugins: publishers/str.toml
+name = "str"
+owners = ["shengyx-syx"]
+keys = ["P7hYKf0GgVXXCnFeSXwFvjueo8vVBN2WHA+JIRNm0dM="]
+revoked-keys = []
