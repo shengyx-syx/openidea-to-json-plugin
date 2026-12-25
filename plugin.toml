@@ -12,7 +12,8 @@ wasm = "dist/plugin.wasm"
 activation = ["on-view:to-json-window", "on-command:*"]
 
 [capabilities]
-required = ["editor.read"]
+# `storage` is the plugin's own key-value store, used to persist font size and theme.
+required = ["editor.read", "storage"]
 # Optional: users choose whether to grant these at install or revoke them in Settings › Plugins.
 optional = ["editor.write", "clipboard"]
 
