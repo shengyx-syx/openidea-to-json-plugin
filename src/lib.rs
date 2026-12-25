@@ -1,6 +1,5 @@
 //! OpenIDEA plugin: convert Java / Kotlin `toString()` object strings into JSON.
 
-use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::Mutex;
 
 use openidea_plugin::views::{Body, Button, View, ViewEvent, Viewport, Views};
@@ -13,53 +12,61 @@ const VIEW: &str = "to-json-window";
 const PAGE: &str = include_str!("page.html");
 const MIN_FONT_PX: f64 = 11.0;
 const MAX_FONT_PX: f64 = 24.0;
-/// Tool-window font scale in ten-thousandths; 0 means "follow the fontSize setting".
-static FONT_SCALE: AtomicU32 = AtomicU32::new(0);
-/// 0 = follow the `theme` setting, 1 = light, 2 = dark.
-static THEME_OVERRIDE: AtomicU32 = AtomicU32::new(0);
+const FONT_STORAGE_KEY: &str = "fontPx";
+const THEME_STORAGE_KEY: &str = "theme";
 /// Caches the `ignoreFields` setting as a static str for `parser::Options` (Copy).
 static IGNORE_FIELDS: Mutex<&'static str> = Mutex::new("");
 
+fn stored_font_px() -> Option<f64> {
+    host::storage::get(FONT_STORAGE_KEY)
+        .ok()
+        .flatten()
+        .and_then(|s| s.trim().parse::<f64>().ok())
+        .map(|px| px.clamp(MIN_FONT_PX, MAX_FONT_PX))
+}
+
 fn font_px() -> f64 {
-    let override_scale = FONT_SCALE.load(Ordering::Relaxed);
-    if override_scale != 0 {
-        (override_scale as f64 / 10_000.0 * 12.0).clamp(MIN_FONT_PX, MAX_FONT_PX)
-    } else {
-        host::setting_number("fontSize")
-            .unwrap_or(14.0)
-            .clamp(MIN_FONT_PX, MAX_FONT_PX)
-    }
+    // Persisted in the plugin's own storage so A+/A− survive IDE restarts.
+    // Falls back to the IDE setting page font size if no stored value exists yet.
+    stored_font_px()
+        .unwrap_or_else(|| host::setting_number("fontSize").unwrap_or(14.0))
+        .clamp(MIN_FONT_PX, MAX_FONT_PX)
 }
 
 fn font_scale() -> f64 {
     (font_px() / 12.0).clamp(MIN_FONT_PX / 12.0, MAX_FONT_PX / 12.0)
 }
 
-fn set_font_px(px: f64) -> f64 {
-    let clamped = px.clamp(MIN_FONT_PX, MAX_FONT_PX);
-    FONT_SCALE.store(((clamped / 12.0) * 10_000.0).round() as u32, Ordering::Relaxed);
-    clamped
+fn set_font_px(px: f64) -> (f64, bool) {
+    let clamped = px.clamp(MIN_FONT_PX, MAX_FONT_PX).round();
+    let persisted = host::storage::set(FONT_STORAGE_KEY, &clamped.to_string()).is_ok();
+    (clamped, persisted)
+}
+
+fn stored_theme() -> Option<String> {
+    host::storage::get(THEME_STORAGE_KEY).ok().flatten().map(|s| match s.as_str() {
+        "light" => "light".to_string(),
+        "dark" => "dark".to_string(),
+        _ => "auto".to_string(),
+    })
 }
 
 fn theme() -> String {
-    match THEME_OVERRIDE.load(Ordering::Relaxed) {
-        1 => "light".to_string(),
-        2 => "dark".to_string(),
-        _ => match host::setting_string("theme").as_deref() {
-            Some("light") => "light".to_string(),
-            Some("dark") => "dark".to_string(),
-            _ => "auto".to_string(),
-        },
-    }
+    stored_theme().unwrap_or_else(|| match host::setting_string("theme").as_deref() {
+        Some("light") => "light".to_string(),
+        Some("dark") => "dark".to_string(),
+        _ => "auto".to_string(),
+    })
 }
 
-fn set_theme(name: &str) {
-    let code = match name {
-        "light" => 1,
-        "dark" => 2,
-        _ => 0,
+fn set_theme(name: &str) -> String {
+    let normalized = match name {
+        "light" => "light",
+        "dark" => "dark",
+        _ => "auto",
     };
-    THEME_OVERRIDE.store(code, Ordering::Relaxed);
+    let _ = host::storage::set(THEME_STORAGE_KEY, normalized);
+    normalized.to_string()
 }
 
 fn setting_str(key: &str, default: &str) -> String {
@@ -411,20 +418,21 @@ impl Views for ToJson {
                         post(&json!({ "op": "text", "text": selected_text(ctx) }))
                     }
                     Some("font") => {
-                        if let Some(px) = v.get("px").and_then(Value::as_f64) {
-                            let applied = set_font_px(px).round() as u32;
-                            post(&json!({ "op": "font", "px": applied }))
-                        } else if let Some(scale) = v.get("scale").and_then(Value::as_f64) {
-                            let applied = set_font_px(scale * 12.0).round() as u32;
-                            post(&json!({ "op": "font", "px": applied }))
+                        let requested = v
+                            .get("px")
+                            .and_then(Value::as_f64)
+                            .or_else(|| v.get("scale").and_then(Value::as_f64).map(|s| s * 12.0));
+                        if let Some(px) = requested {
+                            let (applied, persisted) = set_font_px(px);
+                            post(&json!({ "op": "font", "px": applied as u32, "persisted": persisted }))
                         } else {
                             Ok(())
                         }
                     }
                     Some("theme") => {
                         if let Some(name) = v.get("name").and_then(Value::as_str) {
-                            set_theme(name);
-                            post(&json!({ "op": "theme", "name": theme() }))
+                            let current = set_theme(name);
+                            post(&json!({ "op": "theme", "name": current }))
                         } else {
                             Ok(())
                         }
@@ -642,7 +650,41 @@ mod tests {
             .unwrap();
         assert!((font_px() - MIN_FONT_PX).abs() < 0.001);
 
-        FONT_SCALE.store(0, Ordering::Relaxed);
+    }
+
+    #[test]
+    fn font_and_theme_persist_in_storage_across_restart() {
+        let host = MockHost::install();
+        host.set_setting("fontSize", "14");
+        host.set_setting("theme", "\"auto\"");
+        let mut plugin = ToJson::default();
+        plugin
+            .handle(
+                VIEW,
+                ViewEvent::Message(r#"{"op":"font","px":18}"#.to_string()),
+                &host.invocation(),
+            )
+            .unwrap();
+        plugin
+            .handle(
+                VIEW,
+                ViewEvent::Message(r#"{"op":"theme","name":"dark"}"#.to_string()),
+                &host.invocation(),
+            )
+            .unwrap();
+
+        // A new plugin instance reads the same persisted values (as after an IDE restart).
+        assert_eq!(font_px(), 18.0);
+        assert_eq!(theme(), "dark");
+        let view = ToJson::default().render(VIEW, None, &host.invocation()).unwrap();
+        match view.body {
+            Body::Html(html) => {
+                assert!(html.contains("--k: 1.5000;"));
+                assert!(html.contains("\"fontPx\":18"));
+                assert!(html.contains("data-theme=\"dark\""));
+            }
+            _ => panic!("expected HTML body"),
+        }
     }
 
     #[test]
@@ -677,8 +719,6 @@ mod tests {
             result.unwrap(),
             "{\"name\":\"Tom\",\"token\":\"******\"}\n{\"name\":\"Jerry\",\"token\":\"******\"}"
         );
-        FONT_SCALE.store(0, Ordering::Relaxed);
-        THEME_OVERRIDE.store(0, Ordering::Relaxed);
     }
 
     fn convert_in_window(plugin: &mut ToJson, host: &MockHost) {
