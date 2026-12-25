@@ -167,9 +167,22 @@ fn render_page() -> String {
         "maskSensitive": host::setting_bool("maskSensitive").unwrap_or(false),
         "ignoreFields": setting_str("ignoreFields", ""),
     });
-    PAGE.replace("/*__INIT__*/", &init.to_string())
+    PAGE.replace("/*__INIT__*/", &html_safe_json(&init))
         .replace("--k: 1.1667;", &format!("--k: {:.4};", font_scale()))
         .replace("data-theme=\"auto\"", &format!("data-theme=\"{}\"", theme()))
+}
+
+/// Serializes JSON for embedding inside an inline `<script>` element.
+/// Project-controlled settings (e.g. `ignoreFields`) may contain `</script>`;
+/// JSON string escaping alone does not protect the HTML script boundary.
+/// Replacing `<`, `>` and `&` with JSON Unicode escapes keeps the parsed
+/// JavaScript value identical while making script breakout impossible.
+fn html_safe_json(value: &Value) -> String {
+    value
+        .to_string()
+        .replace('<', "\\u003c")
+        .replace('>', "\\u003e")
+        .replace('&', "\\u0026")
 }
 
 #[derive(Default)]
@@ -719,6 +732,31 @@ mod tests {
             result.unwrap(),
             "{\"name\":\"Tom\",\"token\":\"******\"}\n{\"name\":\"Jerry\",\"token\":\"******\"}"
         );
+    }
+
+    #[test]
+    fn init_json_escapes_html_script_boundaries() {
+        let host = MockHost::install();
+        let evil = "</script><script>alert('x')</script>&";
+        host.set_setting("ignoreFields", &serde_json::to_string(evil).unwrap());
+        let view = ToJson::default().render(VIEW, None, &host.invocation()).unwrap();
+        match view.body {
+            Body::Html(html) => {
+                let init_line = html.lines().find(|l| l.contains("const INIT =")).unwrap();
+                assert!(!init_line.contains('<'), "raw '<' in inline script INIT");
+                assert!(!init_line.contains('>'), "raw '>' in inline script INIT");
+                assert!(!init_line.contains('&'), "raw '&' in inline script INIT");
+                assert!(init_line.contains("\\u003c/script\\u003e"));
+                let json_str = init_line
+                    .split_once("const INIT = ")
+                    .unwrap()
+                    .1
+                    .trim_end_matches(';');
+                let parsed: Value = serde_json::from_str(json_str).unwrap();
+                assert_eq!(parsed["ignoreFields"], evil);
+            }
+            _ => panic!("expected HTML body"),
+        }
     }
 
     fn convert_in_window(plugin: &mut ToJson, host: &MockHost) {
