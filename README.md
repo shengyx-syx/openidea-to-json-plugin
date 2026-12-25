@@ -22,7 +22,7 @@ Convert Java / Kotlin `toString()` object strings (and multi-line logs containin
 - **粘贴转换**：弹窗粘贴或编辑文本后转换并复制，适合从日志、聊天窗口临时粘贴。
 - **支持的对象格式**：Java `toString()`、Lombok `@ToString` / Kotlin / record、Apache Commons `ToStringBuilder`、Map / List、标准 JSON、Python dict、JS 对象字面量、`Optional`、Java 数组类型、带日志前缀的多行文本，以及常见转义字符。
 - **输出与字段处理**：JSON / Java 转义字符串 / YAML / Python；缩进美化、保留类名 `_type`、字段排序、驼峰转下划线、字符串数字推断、敏感字段（`password`/`token`/`phone` 等）脱敏、自定义忽略字段。
-- **设置与权限持久化**：字号、明暗主题及全部解析选项在「设置 › 插件 › ToString to JSON」持久保存；必需权限仅 `editor.read`，`editor.write` 与 `clipboard` 由用户自行选择授予或撤销。
+- **设置与权限持久化**：窗口内 `A−` / `A+` 调节的字号与主题通过插件私有存储持久保存，重启 IDE 依然生效；全部解析选项在「设置 › 插件 › ToString to JSON」持久保存。必需权限为 `editor.read` 与 `storage`（仅存字号/主题两个键值），`editor.write` 与 `clipboard` 由用户自行选择授予或撤销。
 - **错误定位**：解析失败时提示出错的字符位置，便于排查异常日志。
 
 ## 更新日志 / Changelog
@@ -76,6 +76,7 @@ Conversion is performed by a self-contained recursive-descent parser written in 
 | Capability | Level | Why |
 |---|---|---|
 | `editor.read` | required | Read the current selection for the conversion commands and the tool window's "Use Selection" button. |
+| `storage` | required | The plugin's own key-value store; persists the tool window's font size and theme across IDE restarts. |
 | `editor.write` | optional | Replace the selected `toString()` text with JSON in place. |
 | `clipboard` | optional | Copy converted JSON from the "Convert and Copy" / "Paste and Convert" commands and the tool window's "Copy JSON" button. |
 
