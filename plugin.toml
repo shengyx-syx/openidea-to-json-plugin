@@ -1,7 +1,8 @@
 id = "str.to-json"
 name = "ToString to JSON"
-version = "1.0.0"
-description = "Convert Java / Kotlin toString() object strings (Lombok, Apache Commons ToStringBuilder, maps, lists) into formatted JSON."
+version = "1.0.1"
+description = "将 Java / Kotlin 的 toString() 对象字符串转换为格式化 JSON，支持 Lombok、Apache Commons ToStringBuilder、Map/List 与日志前缀；独立窗口、选区替换、字号可调。"
+change-notes = "1.0.1：更新中文简介，功能无变化。"
 authors = ["shengyx-syx"]
 license = "MIT"
 icon = "icons/to-json.svg"
