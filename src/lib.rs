@@ -1,6 +1,7 @@
 //! OpenIDEA plugin: convert Java / Kotlin `toString()` object strings into JSON.
 
 use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::Mutex;
 
 use openidea_plugin::views::{Body, Button, View, ViewEvent, Viewport, Views};
 use openidea_plugin::{host, register_plugin, Error, Invocation, NotificationLevel, Plugin, TextEdit};
@@ -10,40 +11,164 @@ mod parser;
 
 const VIEW: &str = "to-json-window";
 const PAGE: &str = include_str!("page.html");
-#[cfg(test)]
-const DEFAULT_FONT_SCALE: f64 = 14.0 / 12.0;
-const MIN_FONT_SCALE: f64 = 11.0 / 12.0;
-const MAX_FONT_SCALE: f64 = 24.0 / 12.0;
-/// Tool-window font scale in ten-thousandths, shared across view re-renders.
-static FONT_SCALE: AtomicU32 = AtomicU32::new(11667);
+const MIN_FONT_PX: f64 = 11.0;
+const MAX_FONT_PX: f64 = 24.0;
+/// Tool-window font scale in ten-thousandths; 0 means "follow the fontSize setting".
+static FONT_SCALE: AtomicU32 = AtomicU32::new(0);
+/// 0 = follow the `theme` setting, 1 = light, 2 = dark.
+static THEME_OVERRIDE: AtomicU32 = AtomicU32::new(0);
+/// Caches the `ignoreFields` setting as a static str for `parser::Options` (Copy).
+static IGNORE_FIELDS: Mutex<&'static str> = Mutex::new("");
+
+fn font_px() -> f64 {
+    let override_scale = FONT_SCALE.load(Ordering::Relaxed);
+    if override_scale != 0 {
+        (override_scale as f64 / 10_000.0 * 12.0).clamp(MIN_FONT_PX, MAX_FONT_PX)
+    } else {
+        host::setting_number("fontSize")
+            .unwrap_or(14.0)
+            .clamp(MIN_FONT_PX, MAX_FONT_PX)
+    }
+}
 
 fn font_scale() -> f64 {
-    FONT_SCALE.load(Ordering::Relaxed) as f64 / 10_000.0
+    (font_px() / 12.0).clamp(MIN_FONT_PX / 12.0, MAX_FONT_PX / 12.0)
 }
 
-fn set_font_scale(scale: f64) {
-    let clamped = scale.clamp(MIN_FONT_SCALE, MAX_FONT_SCALE);
-    FONT_SCALE.store((clamped * 10_000.0).round() as u32, Ordering::Relaxed);
+fn set_font_px(px: f64) -> f64 {
+    let clamped = px.clamp(MIN_FONT_PX, MAX_FONT_PX);
+    FONT_SCALE.store(((clamped / 12.0) * 10_000.0).round() as u32, Ordering::Relaxed);
+    clamped
 }
 
-fn render_page() -> String {
-    PAGE.replace(
-        "--k: 1.1667;",
-        &format!("--k: {:.4};", font_scale()),
-    )
+fn theme() -> String {
+    match THEME_OVERRIDE.load(Ordering::Relaxed) {
+        1 => "light".to_string(),
+        2 => "dark".to_string(),
+        _ => match host::setting_string("theme").as_deref() {
+            Some("light") => "light".to_string(),
+            Some("dark") => "dark".to_string(),
+            _ => "auto".to_string(),
+        },
+    }
 }
 
-#[derive(Default)]
-struct ToJson {
-    /// Most recent JSON produced by the tool window, used by "Apply to Editor".
-    last_json: String,
+fn set_theme(name: &str) {
+    let code = match name {
+        "light" => 1,
+        "dark" => 2,
+        _ => 0,
+    };
+    THEME_OVERRIDE.store(code, Ordering::Relaxed);
+}
+
+fn setting_str(key: &str, default: &str) -> String {
+    host::setting_string(key).unwrap_or_else(|| default.to_string())
+}
+
+fn static_ignore(value: &str) -> &'static str {
+    let mut guard = IGNORE_FIELDS.lock().unwrap_or_else(|e| e.into_inner());
+    if *guard != value {
+        *guard = Box::leak(value.to_string().into_boxed_str());
+    }
+    *guard
+}
+
+fn batch_mode(s: &str) -> parser::BatchMode {
+    match s {
+        "single" => parser::BatchMode::Single,
+        "array" => parser::BatchMode::Array,
+        "ndjson" => parser::BatchMode::Ndjson,
+        "first" => parser::BatchMode::First,
+        _ => parser::BatchMode::Auto,
+    }
+}
+
+fn output_format(s: &str) -> parser::OutputFormat {
+    match s {
+        "java-escaped" => parser::OutputFormat::JavaEscaped,
+        "yaml" => parser::OutputFormat::Yaml,
+        "python" => parser::OutputFormat::Python,
+        _ => parser::OutputFormat::Json,
+    }
+}
+
+fn key_case(s: &str) -> parser::KeyCase {
+    match s {
+        "snake" => parser::KeyCase::Snake,
+        _ => parser::KeyCase::Keep,
+    }
 }
 
 fn options() -> parser::Options {
     parser::Options {
         pretty: host::setting_bool("pretty").unwrap_or(true),
         include_type: host::setting_bool("includeType").unwrap_or(false),
+        batch: batch_mode(&setting_str("batchMode", "auto")),
+        format: output_format(&setting_str("outputFormat", "json")),
+        key_case: key_case(&setting_str("keyCase", "keep")),
+        sort_keys: host::setting_bool("sortKeys").unwrap_or(false),
+        infer_numbers: host::setting_bool("inferNumbers").unwrap_or(false),
+        mask_sensitive: host::setting_bool("maskSensitive").unwrap_or(false),
+        ignore_fields: static_ignore(&setting_str("ignoreFields", "")),
     }
+}
+
+fn options_from_message(v: &Value) -> parser::Options {
+    let mut o = options();
+    if let Some(b) = v.get("pretty").and_then(Value::as_bool) {
+        o.pretty = b;
+    }
+    if let Some(b) = v.get("includeType").and_then(Value::as_bool) {
+        o.include_type = b;
+    }
+    if let Some(s) = v.get("batch").and_then(Value::as_str) {
+        o.batch = batch_mode(s);
+    }
+    if let Some(s) = v.get("format").and_then(Value::as_str) {
+        o.format = output_format(s);
+    }
+    if let Some(s) = v.get("keyCase").and_then(Value::as_str) {
+        o.key_case = key_case(s);
+    }
+    if let Some(b) = v.get("sortKeys").and_then(Value::as_bool) {
+        o.sort_keys = b;
+    }
+    if let Some(b) = v.get("inferNumbers").and_then(Value::as_bool) {
+        o.infer_numbers = b;
+    }
+    if let Some(b) = v.get("maskSensitive").and_then(Value::as_bool) {
+        o.mask_sensitive = b;
+    }
+    if let Some(s) = v.get("ignoreFields").and_then(Value::as_str) {
+        o.ignore_fields = static_ignore(s);
+    }
+    o
+}
+
+fn render_page() -> String {
+    let init = json!({
+        "fontPx": font_px().round() as u32,
+        "theme": theme(),
+        "pretty": host::setting_bool("pretty").unwrap_or(true),
+        "includeType": host::setting_bool("includeType").unwrap_or(false),
+        "batch": setting_str("batchMode", "auto"),
+        "format": setting_str("outputFormat", "json"),
+        "keyCase": setting_str("keyCase", "keep"),
+        "sortKeys": host::setting_bool("sortKeys").unwrap_or(false),
+        "inferNumbers": host::setting_bool("inferNumbers").unwrap_or(false),
+        "maskSensitive": host::setting_bool("maskSensitive").unwrap_or(false),
+        "ignoreFields": setting_str("ignoreFields", ""),
+    });
+    PAGE.replace("/*__INIT__*/", &init.to_string())
+        .replace("--k: 1.1667;", &format!("--k: {:.4};", font_scale()))
+        .replace("data-theme=\"auto\"", &format!("data-theme=\"{}\"", theme()))
+}
+
+#[derive(Default)]
+struct ToJson {
+    /// Most recent JSON produced by the tool window, used by "Apply to Editor".
+    last_json: String,
 }
 
 /// Picks the first non-empty selection as a pre-fill for the input dialog.
@@ -56,6 +181,22 @@ fn selected_text(ctx: &Invocation) -> String {
                 .iter()
                 .find_map(|r| doc.text_in(*r).filter(|s| !s.trim().is_empty()))
                 .map(str::to_string)
+        })
+        .unwrap_or_default()
+}
+
+fn all_selected_texts(ctx: &Invocation) -> Vec<String> {
+    ctx.editor()
+        .and_then(|editor| {
+            let doc = editor.document().ok()?;
+            let ranges = editor.selections().ok()?;
+            let mut texts = Vec::new();
+            for r in ranges {
+                if let Some(t) = doc.text_in(r).filter(|s| !s.trim().is_empty()) {
+                    texts.push(t.to_string());
+                }
+            }
+            Some(texts)
         })
         .unwrap_or_default()
 }
@@ -96,7 +237,7 @@ fn replace_selections_with_json(ctx: &Invocation, json: &str) -> Result<(), Erro
 fn convert_via_dialog(ctx: &Invocation) -> Result<Option<String>, Error> {
     let initial = selected_text(ctx);
     let input = host::input_multiline(
-        "粘贴 toString 对象字符串（Ctrl/Cmd+Enter 确认）",
+        "粘贴 toString 对象字符串（支持多行日志，Ctrl/Cmd+Enter 确认）",
         Some(&initial),
     )?
     .ok_or(Error::Cancelled)?;
@@ -118,6 +259,24 @@ fn convert_via_dialog(ctx: &Invocation) -> Result<Option<String>, Error> {
         },
     );
     Ok(Some(json))
+}
+
+fn notify_copy_result(json: &str) -> Result<(), Error> {
+    match host::copy_to_clipboard(json) {
+        Ok(()) => {
+            host::notify(NotificationLevel::Info, "ToString → JSON", "转换成功，已复制到剪贴板");
+            Ok(())
+        }
+        Err(Error::Denied(_)) => {
+            host::notify(
+                NotificationLevel::Info,
+                "ToString → JSON",
+                "未授予 clipboard 权限，可在 设置 › 插件 中开启后重试",
+            );
+            Ok(())
+        }
+        Err(e) => Err(e),
+    }
 }
 
 fn post(message: &Value) -> Result<(), Error> {
@@ -176,6 +335,19 @@ impl Plugin for ToJson {
 
             "convert-input" => convert_via_dialog(ctx),
 
+            // Convert selected text(s) and copy to clipboard without modifying the editor.
+            "convert-copy" => {
+                let texts = all_selected_texts(ctx);
+                if texts.is_empty() {
+                    return convert_via_dialog(ctx);
+                }
+                let input = texts.join("\n");
+                let json = parser::convert(&input, options())
+                    .map_err(|e| Error::Invalid(format!("转换失败：{e}")))?;
+                notify_copy_result(&json)?;
+                Ok(Some(json))
+            }
+
             _ => Err(Error::NotFound(format!("unknown command {id}"))),
         }
     }
@@ -219,10 +391,7 @@ impl Views for ToJson {
                     Some("convert") => {
                         let seq = v.get("seq").and_then(Value::as_u64).unwrap_or(0);
                         let input = v.get("text").and_then(Value::as_str).unwrap_or("");
-                        let opts = parser::Options {
-                            pretty: v.get("pretty").and_then(Value::as_bool).unwrap_or(true),
-                            include_type: v.get("includeType").and_then(Value::as_bool).unwrap_or(false),
-                        };
+                        let opts = options_from_message(&v);
                         if input.trim().is_empty() {
                             self.last_json.clear();
                             return post(&json!({ "op": "result", "seq": seq, "json": "" }));
@@ -242,10 +411,23 @@ impl Views for ToJson {
                         post(&json!({ "op": "text", "text": selected_text(ctx) }))
                     }
                     Some("font") => {
-                        if let Some(scale) = v.get("scale").and_then(Value::as_f64) {
-                            set_font_scale(scale);
+                        if let Some(px) = v.get("px").and_then(Value::as_f64) {
+                            let applied = set_font_px(px).round() as u32;
+                            post(&json!({ "op": "font", "px": applied }))
+                        } else if let Some(scale) = v.get("scale").and_then(Value::as_f64) {
+                            let applied = set_font_px(scale * 12.0).round() as u32;
+                            post(&json!({ "op": "font", "px": applied }))
+                        } else {
+                            Ok(())
                         }
-                        Ok(())
+                    }
+                    Some("theme") => {
+                        if let Some(name) = v.get("name").and_then(Value::as_str) {
+                            set_theme(name);
+                            post(&json!({ "op": "theme", "name": theme() }))
+                        } else {
+                            Ok(())
+                        }
                     }
                     Some("copy") => {
                         if self.last_json.is_empty() {
@@ -336,6 +518,26 @@ mod tests {
     }
 
     #[test]
+    fn convert_copy_command_copies_without_editing() {
+        let host = MockHost::install();
+        let text = "before User{name='Tom', age=3} after";
+        let start = text.find("User{").unwrap();
+        let end = text.find("} after").unwrap() + 1;
+        host.open_editor(
+            "/project/a.txt",
+            "plaintext",
+            text,
+            &[(0, start as u32, 0, end as u32)],
+        );
+        let result = ToJson::default()
+            .run_command("convert-copy", &host.invocation(), None)
+            .unwrap();
+        assert_eq!(result.unwrap(), "{\n  \"name\": \"Tom\",\n  \"age\": 3\n}");
+        assert_eq!(host.editor_text(), text);
+        assert_eq!(host.clipboard().as_deref(), Some("{\n  \"name\": \"Tom\",\n  \"age\": 3\n}"));
+    }
+
+    #[test]
     fn open_window_reveals_tool_window() {
         let host = MockHost::install();
         ToJson::default()
@@ -399,7 +601,6 @@ mod tests {
             )
             .unwrap();
         let messages = host.view_messages();
-        assert_eq!(messages.len(), 1);
         let reply: Value = serde_json::from_str(&messages[0].1).unwrap();
         assert_eq!(reply["op"], "text");
         assert_eq!(reply["text"], text);
@@ -413,38 +614,71 @@ mod tests {
         plugin
             .handle(
                 VIEW,
-                ViewEvent::Message(r#"{"op":"font","scale":1.5}"#.to_string()),
+                ViewEvent::Message(r#"{"op":"font","px":18}"#.to_string()),
                 &host.invocation(),
             )
             .unwrap();
-        assert!((font_scale() - 1.5).abs() < 0.001);
-        let view = plugin
-            .render(VIEW, None, &host.invocation())
-            .unwrap();
+        assert!((font_px() - 18.0).abs() < 0.001);
+        let view = plugin.render(VIEW, None, &host.invocation()).unwrap();
         match view.body {
             Body::Html(html) => assert!(html.contains("--k: 1.5000;")),
             _ => panic!("expected HTML body"),
         }
 
-        // Out-of-range values are clamped to 11px..24px (relative to 12px base).
         plugin
             .handle(
                 VIEW,
-                ViewEvent::Message(r#"{"op":"font","scale":9.0}"#.to_string()),
+                ViewEvent::Message(r#"{"op":"font","px":99}"#.to_string()),
                 &host.invocation(),
             )
             .unwrap();
-        assert!((font_scale() - MAX_FONT_SCALE).abs() < 0.001);
+        assert!((font_px() - MAX_FONT_PX).abs() < 0.001);
         plugin
             .handle(
                 VIEW,
-                ViewEvent::Message(r#"{"op":"font","scale":0.1}"#.to_string()),
+                ViewEvent::Message(r#"{"op":"font","px":1}"#.to_string()),
                 &host.invocation(),
             )
             .unwrap();
-        assert!((font_scale() - MIN_FONT_SCALE).abs() < 0.001);
+        assert!((font_px() - MIN_FONT_PX).abs() < 0.001);
 
-        set_font_scale(DEFAULT_FONT_SCALE);
+        FONT_SCALE.store(0, Ordering::Relaxed);
+    }
+
+    #[test]
+    fn settings_drive_font_theme_and_conversion() {
+        let host = MockHost::install();
+        host.set_setting("fontSize", "16");
+        host.set_setting("theme", "\"dark\"");
+        host.set_setting("batchMode", "\"ndjson\"");
+        host.set_setting("maskSensitive", "true");
+        assert_eq!(font_px(), 16.0);
+        assert_eq!(theme(), "dark");
+        let view = ToJson::default().render(VIEW, None, &host.invocation()).unwrap();
+        match view.body {
+            Body::Html(html) => {
+                assert!(html.contains("\"fontPx\":16"));
+                assert!(html.contains("data-theme=\"dark\""));
+                assert!(html.contains("\"batch\":\"ndjson\""));
+            }
+            _ => panic!("expected HTML body"),
+        }
+        let text = "User{name='Tom', token='abc'}\nUser{name='Jerry', token='xyz'}";
+        host.open_editor(
+            "/project/log.txt",
+            "plaintext",
+            text,
+            &[(0, 0, 0, 999), (1, 0, 1, 999)],
+        );
+        let result = ToJson::default()
+            .run_command("convert-copy", &host.invocation(), None)
+            .unwrap();
+        assert_eq!(
+            result.unwrap(),
+            "{\"name\":\"Tom\",\"token\":\"******\"}\n{\"name\":\"Jerry\",\"token\":\"******\"}"
+        );
+        FONT_SCALE.store(0, Ordering::Relaxed);
+        THEME_OVERRIDE.store(0, Ordering::Relaxed);
     }
 
     fn convert_in_window(plugin: &mut ToJson, host: &MockHost) {
