@@ -766,6 +766,7 @@
         else setStatus(m.error || '复制失败，请手动选中结果复制', 'err');
       } else if (m.op === 'font' && m.px) {
         applyFont(m.px, false);
+        if (m.persisted === false) setStatus('字号仅当前会话有效（未授予 storage 权限）', 'err');
       } else if (m.op === 'theme' && m.name) {
         applyTheme(THEMES.indexOf(m.name), false);
       }
