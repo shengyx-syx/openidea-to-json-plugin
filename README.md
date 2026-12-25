@@ -13,6 +13,32 @@ Convert Java / Kotlin `toString()` object strings (and multi-line logs containin
 - **Paste and Convert**: opens a multiline input dialog (pre-filled with the current selection), converts and copies the result to the clipboard.
 - **Settings & themes**: font size (`fontSize`), theme (`auto` / `light` / `dark`), batch mode, output format, field normalization and ignore list are persisted in `Settings › Plugins › ToString to JSON`.
 
+## 功能总览（中文）
+
+- **独立工具窗口**：右侧常驻，左侧粘贴、右侧实时高亮显示 JSON；可在「带行号与搜索高亮的文本视图」和「可折叠 JSON 树视图」间切换，支持左右/上下布局切换、最近 20 条转换历史、字号 11–24px 调节（`A−` / `A+`、`Ctrl/Cmd + 滚轮`、`Ctrl/Cmd + =/-/0`）。
+- **批量日志转换**：一次粘贴多行日志，自动提取其中所有对象，按 `auto` / `array` / `ndjson` / `first` / `single` 输出。
+- **一键转换并复制**（`Ctrl+Shift+J` / `Meta+Shift+J`，右键菜单）：不修改编辑器内容，直接把转换结果复制到剪贴板。
+- **选区转换替换**（`Ctrl+Alt+J` / `Meta+Alt+J`，右键菜单）：把所有非空选区一次转成 JSON，可一次撤销；无编辑器或无选区时自动弹出多行输入框。
+- **粘贴转换**：弹窗粘贴或编辑文本后转换并复制，适合从日志、聊天窗口临时粘贴。
+- **支持的对象格式**：Java `toString()`、Lombok `@ToString` / Kotlin / record、Apache Commons `ToStringBuilder`、Map / List、标准 JSON、Python dict、JS 对象字面量、`Optional`、Java 数组类型、带日志前缀的多行文本，以及常见转义字符。
+- **输出与字段处理**：JSON / Java 转义字符串 / YAML / Python；缩进美化、保留类名 `_type`、字段排序、驼峰转下划线、字符串数字推断、敏感字段（`password`/`token`/`phone` 等）脱敏、自定义忽略字段。
+- **设置与权限持久化**：字号、明暗主题及全部解析选项在「设置 › 插件 › ToString to JSON」持久保存；必需权限仅 `editor.read`，`editor.write` 与 `clipboard` 由用户自行选择授予或撤销。
+- **错误定位**：解析失败时提示出错的字符位置，便于排查异常日志。
+
+## 更新日志 / Changelog
+
+### 1.1.0
+- **中文**：新增批量日志转换；新增「一键转换并复制」命令与快捷键；字号与主题等设置持久化；扩展解析能力（Python/JS 字面量、`Optional`、Java 数组类型、错误位置提示）；新增多种输出格式与字段规范化（排序、下划线、数字推断、脱敏、忽略字段）；工具窗口新增 JSON 树形视图、行号、搜索高亮、布局切换与 20 条历史。
+- **English**: Added batch log conversion; added the Convert and Copy command with shortcut; persisted font size, theme and parser settings; expanded parser (Python/JS literals, `Optional`, Java array types, error positions); added output formats and field normalization (sorting, snake_case, number inference, masking, ignore list); added a collapsible JSON tree, line numbers, search highlight, layout toggle and 20-entry history to the tool window.
+
+### 1.0.1
+- **中文**：将插件市场简介改为中文，功能无变化。
+- **English**: Chinese marketplace description; no functional changes.
+
+### 1.0.0
+- **中文**：首发版本，支持 Java / Kotlin / Lombok / Apache Commons / Map / List 的 `toString()` 转 JSON，提供右侧工具窗口、选区替换、可调字号与示例。
+- **English**: Initial release: Java / Kotlin / Lombok / Apache Commons / Map / List `toString()` to JSON, right tool window, selection replacement, adjustable font size and examples.
+
 ## Supported formats
 
 | Style | Example |
