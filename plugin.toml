@@ -1,8 +1,8 @@
 id = "str.to-json"
 name = "ToString to JSON"
-version = "1.0.1"
-description = "将 Java / Kotlin 的 toString() 对象字符串转换为格式化 JSON，支持 Lombok、Apache Commons ToStringBuilder、Map/List 与日志前缀；独立窗口、选区替换、字号可调。"
-change-notes = "1.0.1：更新中文简介，功能无变化。"
+version = "1.1.0"
+description = "将 Java / Kotlin 的 toString() 对象字符串转换为 JSON，支持批量日志、Lombok、Apache Commons、Map/List、跨语言字面量；独立窗口、一键转换复制、树形视图、脱敏与多格式输出。"
+change-notes = "1.1.0：新增批量日志转换、一键转换并复制、设置持久化字号与主题、跨语言/Java 类型解析、多种输出格式与字段规范化，以及 JSON 树形视图、布局切换、历史记录和搜索高亮。"
 authors = ["shengyx-syx"]
 license = "MIT"
 icon = "icons/to-json.svg"
@@ -38,14 +38,29 @@ id = "convert-input"
 title = "ToString to JSON: Paste and Convert"
 category = "ToString to JSON"
 
+[[contributes.commands]]
+id = "convert-copy"
+title = "ToString to JSON: Convert and Copy"
+category = "ToString to JSON"
+when = "editorFocus"
+
 [[contributes.menus]]
 menu = "editor.context"
 command = "convert-selection"
+
+[[contributes.menus]]
+menu = "editor.context"
+command = "convert-copy"
 
 [[contributes.keymaps]]
 command = "convert-selection"
 key = "Ctrl+Alt+J"
 mac = "Meta+Alt+J"
+
+[[contributes.keymaps]]
+command = "convert-copy"
+key = "Ctrl+Shift+J"
+mac = "Meta+Shift+J"
 
 [contributes.settings]
 schema = "settings.schema.json"
