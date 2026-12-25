@@ -2,15 +2,73 @@
   "properties": {
     "pretty": {
       "type": "boolean",
-      "title": "Pretty-print JSON",
-      "description": "Indent the JSON output with 2 spaces; disable for a single line.",
+      "title": "格式化缩进",
+      "description": "使用 2 空格缩进输出；关闭则输出单行。",
       "default": true
     },
     "includeType": {
       "type": "boolean",
-      "title": "Include class name",
-      "description": "Add a \"_type\" field containing the class name from toString(), e.g. \"User\".",
+      "title": "保留类名 (_type)",
+      "description": "在 JSON 中添加 \"_type\" 字段保留 toString() 的类名，不带 identity hash。",
       "default": false
+    },
+    "fontSize": {
+      "type": "integer",
+      "title": "窗口字号 (px)",
+      "description": "工具窗口输入/输出区的字号，范围 11–24px；窗口内 A− / A+ 仅临时调整，永久生效请修改此项。",
+      "default": 14
+    },
+    "theme": {
+      "type": "string",
+      "title": "窗口主题",
+      "description": "auto 跟随 IDE 主题；light / dark 强制使用浅色或深色。",
+      "enum": ["auto", "light", "dark"],
+      "default": "auto"
+    },
+    "batchMode": {
+      "type": "string",
+      "title": "批量日志转换",
+      "description": "single 仅解析整段为一个对象；auto 单对象直接输出、多条日志自动合并为数组；array 始终输出数组；ndjson 每行一个 JSON；first 只取第一个对象。",
+      "enum": ["single", "auto", "array", "ndjson", "first"],
+      "default": "auto"
+    },
+    "outputFormat": {
+      "type": "string",
+      "title": "输出格式",
+      "description": "json 标准 JSON；java-escaped 可直接粘贴到 Java/Kotlin 源码的字符串字面量；yaml YAML；python Python 字典。",
+      "enum": ["json", "java-escaped", "yaml", "python"],
+      "default": "json"
+    },
+    "keyCase": {
+      "type": "string",
+      "title": "字段名命名",
+      "description": "keep 保持原样；snake 将驼峰命名转为下划线命名。",
+      "enum": ["keep", "snake"],
+      "default": "keep"
+    },
+    "sortKeys": {
+      "type": "boolean",
+      "title": "字段名排序",
+      "description": "按字母顺序排列对象字段，_type 始终置顶。",
+      "default": false
+    },
+    "inferNumbers": {
+      "type": "boolean",
+      "title": "字符串数字转数值",
+      "description": "将引号包裹的合法数字字符串（如 \"age\": \"3\"）转为 JSON 数值。",
+      "default": false
+    },
+    "maskSensitive": {
+      "type": "boolean",
+      "title": "敏感字段脱敏",
+      "description": "将 password、token、secret、phone 等字段名对应的值替换为 ******。",
+      "default": false
+    },
+    "ignoreFields": {
+      "type": "string",
+      "title": "忽略字段",
+      "description": "逗号分隔的字段名，大小写不敏感，例如 debugInfo,traceId。",
+      "default": ""
     }
   }
 }
