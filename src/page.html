@@ -1,3 +1,4 @@
+<body data-theme="auto">
 <style>
   /* Fallbacks for standalone viewing; inside OpenIDEA the frame sets these inline. */
   :root {
@@ -25,6 +26,46 @@
     /* Font scale: 1.1667 => 14px editor text. Overwritten on render by the plugin. */
     --k: 1.1667;
   }
+  body[data-theme="light"] {
+    color-scheme: light !important;
+    --openidea-bg: #f4f5f7 !important;
+    --openidea-bg-elevated: #ffffff !important;
+    --openidea-bg-hover: #e9ebef !important;
+    --openidea-bg-selected: #d4e2ff !important;
+    --openidea-bg-input: #fafbfc !important;
+    --openidea-fg: #2b2f36 !important;
+    --openidea-fg-strong: #16181d !important;
+    --openidea-fg-muted: #6b7280 !important;
+    --openidea-border: #d8dce3 !important;
+    --openidea-focus-ring: #2f6fe4 !important;
+    --openidea-accent: #2f6fe4 !important;
+    --openidea-fg-on-accent: #ffffff !important;
+    --openidea-danger: #c93743 !important;
+    --openidea-warning: #a56a12 !important;
+    --openidea-success: #1f8a52 !important;
+    --openidea-info: #2f6fe4 !important;
+    --openidea-link: #1b5fc7 !important;
+  }
+  body[data-theme="dark"] {
+    color-scheme: dark !important;
+    --openidea-bg: #191a1c !important;
+    --openidea-bg-elevated: #212326 !important;
+    --openidea-bg-hover: #2e2f30 !important;
+    --openidea-bg-selected: #2e4d89 !important;
+    --openidea-bg-input: #191a1c !important;
+    --openidea-fg: #d8dade !important;
+    --openidea-fg-strong: #f0f1f3 !important;
+    --openidea-fg-muted: #8c8f95 !important;
+    --openidea-border: #323438 !important;
+    --openidea-focus-ring: #3871e1 !important;
+    --openidea-accent: #3871e1 !important;
+    --openidea-fg-on-accent: #ffffff !important;
+    --openidea-danger: #f57e84 !important;
+    --openidea-warning: #d59637 !important;
+    --openidea-success: #6db083 !important;
+    --openidea-info: #548af7 !important;
+    --openidea-link: #71a1fe !important;
+  }
   * { box-sizing: border-box; }
   body {
     margin: 0;
@@ -38,7 +79,7 @@
   ::-webkit-scrollbar-thumb:hover { background: var(--openidea-fg-muted); }
   ::-webkit-scrollbar-track { background: transparent; }
 
-  .wrap { display: flex; flex-direction: column; height: calc(100vh - 8px); padding: 10px 12px 8px; gap: 9px; }
+  .wrap { display: flex; flex-direction: column; height: calc(100vh - 8px); padding: 10px 12px 8px; gap: 8px; }
 
   /* Header */
   .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
@@ -53,9 +94,9 @@
   }
   .brand-title { font-size: calc(13px * var(--k)); font-weight: 600; line-height: 1.2; color: var(--openidea-fg-strong); }
   .brand-sub { font-size: calc(10.5px * var(--k)); color: var(--openidea-fg-muted); margin-top: 2px; }
-  .actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; position: relative; }
 
-  .btn, .select {
+  .btn, .select, .mini-input {
     height: calc(27px * var(--k)); padding: 0 calc(9px * var(--k)); display: inline-flex; align-items: center; gap: 5px;
     font: inherit; font-size: calc(11.5px * var(--k)); white-space: nowrap; cursor: pointer;
     color: var(--openidea-fg); background: var(--openidea-bg-elevated);
@@ -66,6 +107,7 @@
   .btn svg { width: calc(13px * var(--k)); height: calc(13px * var(--k)); flex: none; }
   .btn:hover { background: var(--openidea-bg-hover); border-color: var(--openidea-focus-ring); }
   .btn:active { transform: translateY(0.5px); }
+  .btn.on { border-color: var(--openidea-accent); color: var(--openidea-accent); }
   .btn.primary {
     background: var(--openidea-accent); color: var(--openidea-fg-on-accent);
     border-color: transparent; font-weight: 500;
@@ -78,28 +120,38 @@
 
   /* Options strip */
   .options {
-    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
     padding: 5px 8px; border-radius: 8px;
     background: var(--openidea-bg-elevated); border: 1px solid var(--openidea-border);
   }
   .opt {
-    display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px;
+    display: inline-flex; align-items: center; gap: 6px; padding: 3px 7px;
     border-radius: 5px; font-size: calc(11.5px * var(--k)); color: var(--openidea-fg-muted);
     cursor: pointer; user-select: none; transition: background .12s, color .12s;
   }
   .opt:hover { background: var(--openidea-bg-hover); color: var(--openidea-fg); }
   .opt.active { color: var(--openidea-fg); }
-  .opt input {
+  .opt input[type="checkbox"] {
     appearance: none; -webkit-appearance: none;
     width: calc(14px * var(--k)); height: calc(14px * var(--k)); margin: 0;
     border: 1px solid var(--openidea-fg-muted); border-radius: 4px;
     background: var(--openidea-bg-input); display: grid; place-items: center; cursor: pointer;
   }
-  .opt input:checked { background: var(--openidea-accent); border-color: var(--openidea-accent); }
-  .opt input:checked::after {
+  .opt input[type="checkbox"]:checked { background: var(--openidea-accent); border-color: var(--openidea-accent); }
+  .opt input[type="checkbox"]:checked::after {
     content: "\2713"; color: var(--openidea-fg-on-accent); font-size: calc(10px * var(--k)); font-weight: 700;
     line-height: 1;
   }
+  .opt-select {
+    height: calc(23px * var(--k)); padding: 0 4px; font: inherit; font-size: calc(11px * var(--k));
+    color: var(--openidea-fg); background: var(--openidea-bg-input);
+    border: 1px solid var(--openidea-border); border-radius: 5px; cursor: pointer;
+  }
+  .mini-input {
+    height: calc(23px * var(--k)); width: calc(116px * var(--k)); padding: 0 calc(7px * var(--k));
+    font-size: calc(11px * var(--k)); cursor: text;
+  }
+  .mini-input::placeholder { color: var(--openidea-fg-muted); opacity: .8; }
   .opt-note { font-size: calc(11px * var(--k)); color: var(--openidea-fg-muted); }
 
   /* Font size control */
@@ -128,6 +180,7 @@
 
   /* Editor cards */
   .panes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; flex: 1; min-height: 0; }
+  .panes.vertical { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
   .pane {
     display: flex; flex-direction: column; min-height: 0; overflow: hidden;
     border-radius: 8px; border: 1px solid var(--openidea-border);
@@ -135,7 +188,7 @@
   }
   .pane-head {
     display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    padding: 7px 11px; border-bottom: 1px solid var(--openidea-border);
+    padding: 6px 10px; border-bottom: 1px solid var(--openidea-border);
     background: color-mix(in srgb, var(--openidea-bg-hover) 35%, transparent);
   }
   .pane-title { display: flex; align-items: center; gap: 7px; font-size: calc(11.5px * var(--k)); font-weight: 600; color: var(--openidea-fg-strong); }
@@ -143,7 +196,8 @@
   .dot.in { background: var(--openidea-warning); }
   .dot.out { background: var(--openidea-success); }
   .count { font-family: var(--openidea-font-mono, monospace); font-size: calc(10.5px * var(--k)); color: var(--openidea-fg-muted); }
-  .pane-body { position: relative; flex: 1; min-height: 0; display: flex; }
+  .pane-tools { display: flex; align-items: center; gap: 5px; }
+  .pane-body { position: relative; flex: 1; min-height: 0; display: flex; overflow: hidden; }
 
   .editor {
     flex: 1; width: 100%; margin: 0; border: 0; outline: none; resize: none;
@@ -154,6 +208,36 @@
   }
   textarea.editor::placeholder { color: var(--openidea-fg-muted); opacity: .8; }
   textarea.editor:focus { box-shadow: inset 0 0 0 1px var(--openidea-focus-ring); }
+  #output .line { display: flex; min-width: max-content; }
+  #output .line.hit { background: color-mix(in srgb, var(--openidea-warning) 18%, transparent); }
+  #output .ln {
+    flex: none; width: calc(30px * var(--k)); padding-right: calc(8px * var(--k));
+    text-align: right; color: var(--openidea-fg-muted); opacity: .6; user-select: none;
+  }
+  #output .lc { white-space: pre-wrap; word-break: break-word; }
+  .search-input {
+    height: calc(22px * var(--k)); width: calc(112px * var(--k)); padding: 0 calc(6px * var(--k));
+    font: inherit; font-size: calc(10.5px * var(--k)); color: var(--openidea-fg);
+    background: var(--openidea-bg-input); border: 1px solid var(--openidea-border);
+    border-radius: 5px; outline: none;
+  }
+  .search-input:focus { border-color: var(--openidea-focus-ring); }
+  .tree {
+    flex: 1; overflow: auto; padding: calc(8px * var(--k)) calc(10px * var(--k));
+    background: var(--openidea-bg-input); color: var(--openidea-fg);
+    font-family: var(--openidea-font-mono, ui-monospace, monospace);
+    font-size: calc(12px * var(--k)); line-height: 1.65;
+  }
+  .tree[hidden] { display: none; }
+  .tree-row { display: flex; align-items: baseline; gap: 4px; }
+  .tree-toggle {
+    width: calc(14px * var(--k)); flex: none; text-align: center; cursor: pointer;
+    color: var(--openidea-fg-muted); user-select: none;
+  }
+  .tree-toggle:hover { color: var(--openidea-accent); }
+  .tree-children { padding-left: calc(16px * var(--k)); }
+  .tree-children[hidden] { display: none; }
+  .tree-brief { color: var(--openidea-fg-muted); font-size: calc(11px * var(--k)); }
   .empty-state {
     position: absolute; inset: 0; display: flex; flex-direction: column;
     align-items: center; justify-content: center; gap: 8px; padding: 18px;
@@ -184,6 +268,26 @@
   .j-kw  { color: var(--openidea-info); font-weight: 600; }
   .j-punc { color: var(--openidea-fg-muted); }
 
+  /* History popover */
+  .popover {
+    position: absolute; right: 0; top: calc(30px * var(--k)); z-index: 20;
+    width: min(380px, 90vw); max-height: 300px; overflow: auto;
+    padding: 6px; border-radius: 8px; border: 1px solid var(--openidea-border);
+    background: var(--openidea-bg-elevated);
+    box-shadow: 0 8px 24px color-mix(in srgb, var(--openidea-bg) 70%, transparent);
+  }
+  .popover[hidden] { display: none; }
+  .popover-title { display: flex; justify-content: space-between; align-items: center; padding: 4px 6px 6px; font-size: calc(11px * var(--k)); color: var(--openidea-fg-muted); }
+  .hist-item {
+    display: block; width: 100%; text-align: left; padding: 6px 8px; margin-bottom: 3px;
+    border: 1px solid transparent; border-radius: 6px; cursor: pointer;
+    background: transparent; color: var(--openidea-fg); font: inherit; font-size: calc(11px * var(--k));
+  }
+  .hist-item:hover { background: var(--openidea-bg-hover); border-color: var(--openidea-border); }
+  .hist-item .h-in { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--openidea-font-mono, monospace); }
+  .hist-item .h-out { display: block; color: var(--openidea-fg-muted); font-size: calc(10px * var(--k)); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hist-empty { padding: 10px; text-align: center; color: var(--openidea-fg-muted); font-size: calc(11px * var(--k)); }
+
   /* Status bar */
   .status {
     display: flex; align-items: center; gap: 7px; min-height: 16px;
@@ -208,7 +312,7 @@
       <div class="logo">{}</div>
       <div>
         <div class="brand-title">ToString 转 JSON</div>
-        <div class="brand-sub">粘贴即解析 · 兼容 Java / Lombok / Apache Commons</div>
+        <div class="brand-sub">粘贴即解析 · 批量日志 · 多格式输出</div>
       </div>
     </div>
     <div class="actions">
@@ -219,10 +323,26 @@
         <option value="map">Map 映射</option>
         <option value="commons">Apache Commons</option>
         <option value="escape">转义字符</option>
+        <option value="batch">多行日志（批量）</option>
+        <option value="python">Python 字典</option>
+        <option value="js">JS 对象字面量</option>
+        <option value="optional">Java Optional / 数组</option>
       </select>
       <button class="btn" id="sample" title="填入示例字符串">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2.5h5l3 3V13a.5.5 0 0 1-.5.5h-7A.5.5 0 0 1 4 13V3a.5.5 0 0 1 .5-.5Z"/><path d="M9 2.5V5.5h3M6 8.5h4M6 11h3"/></svg>
         填入示例
+      </button>
+      <button class="btn" id="historyBtn" title="查看最近转换记录">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8a5 5 0 1 0 1.5-3.6M3 3v2.5h2.5M8 5v3l2 1.2"/></svg>
+        历史
+      </button>
+      <button class="btn" id="layoutBtn" title="切换左右 / 上下布局">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.5"/><path d="M8 2.5v11"/></svg>
+        布局
+      </button>
+      <button class="btn" id="themeBtn" title="切换主题（跟随 IDE / 浅色 / 深色）">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1 1M11.6 11.6l1 1M12.6 3.4l-1 1M4.4 11.6l-1 1"/></svg>
+        <span id="themeLabel">跟随</span>
       </button>
       <button class="btn" id="clear" title="清空输入与结果">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4.5h10M6 4.5V3h4v1.5M4.5 4.5l.6 9h5.8l.6-9M7 7v4M9 7v4"/></svg>
@@ -232,13 +352,38 @@
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5.5" y="5.5" width="8" height="8" rx="1.2"/><path d="M10.5 5.5V3.7A1.2 1.2 0 0 0 9.3 2.5H3.7A1.2 1.2 0 0 0 2.5 3.7v5.6a1.2 1.2 0 0 0 1.2 1.2h1.8"/></svg>
         复制 JSON
       </button>
+      <div class="popover" id="historyPanel" hidden>
+        <div class="popover-title"><span>最近转换（最多 20 条）</span><span id="historyCount"></span></div>
+        <div id="historyList"></div>
+      </div>
     </div>
   </div>
 
   <div class="options" id="options">
-    <label class="opt" id="prettyLabel"><input type="checkbox" id="pretty" checked> 格式化缩进</label>
-    <label class="opt" id="typeLabel"><input type="checkbox" id="includeType"> 保留类名 (_type)</label>
-    <span class="opt-note">由内置 Rust 解析器实时转换</span>
+    <label class="opt" id="prettyLabel"><input type="checkbox" id="pretty" checked> 格式化</label>
+    <label class="opt" id="typeLabel"><input type="checkbox" id="includeType"> 保留类名</label>
+    <label class="opt" id="sortLabel"><input type="checkbox" id="sortKeys"> 排序</label>
+    <label class="opt" id="numLabel"><input type="checkbox" id="inferNumbers"> 数字推断</label>
+    <label class="opt" id="maskLabel"><input type="checkbox" id="maskSensitive"> 脱敏</label>
+    <select class="opt-select" id="batch" title="批量日志转换模式">
+      <option value="auto">批量: 自动</option>
+      <option value="single">批量: 单对象</option>
+      <option value="array">批量: 数组</option>
+      <option value="ndjson">批量: NDJSON</option>
+      <option value="first">批量: 仅首个</option>
+    </select>
+    <select class="opt-select" id="format" title="输出格式">
+      <option value="json">格式: JSON</option>
+      <option value="java-escaped">Java 字符串</option>
+      <option value="yaml">YAML</option>
+      <option value="python">Python</option>
+    </select>
+    <select class="opt-select" id="keyCase" title="字段名命名">
+      <option value="keep">键名: 原样</option>
+      <option value="snake">键名: 下划线</option>
+    </select>
+    <input class="mini-input" id="ignoreFields" type="text" placeholder="忽略字段, 逗号分隔" title="忽略字段，逗号分隔，大小写不敏感">
+    <span class="opt-note">Rust 实时解析</span>
     <div class="font-ctrl" title="调节字号（Ctrl/Cmd + 滚轮；点击中间数值恢复默认）">
       <button class="font-minus" id="fontMinus" title="缩小字号">A−</button>
       <span class="font-val" id="fontVal" title="点击恢复默认 14px">14px</span>
@@ -246,28 +391,34 @@
     </div>
   </div>
 
-  <div class="panes">
+  <div class="panes" id="panes">
     <div class="pane">
       <div class="pane-head">
         <span class="pane-title"><span class="dot in"></span>toString 字符串</span>
         <span class="count" id="inLen">0 字符</span>
       </div>
       <div class="pane-body">
-        <textarea id="input" class="editor" spellcheck="false" placeholder="粘贴 Java / Kotlin 对象的 toString() 结果，例如：&#10;User{id=1, name='Alice', tags=['vip','beta']}"></textarea>
+        <textarea id="input" class="editor" spellcheck="false" placeholder="粘贴 Java / Kotlin 对象的 toString() 结果或整段日志，例如：&#10;User{id=1, name='Alice', tags=['vip','beta']}"></textarea>
       </div>
     </div>
     <div class="pane">
       <div class="pane-head">
-        <span class="pane-title"><span class="dot out"></span>JSON 结果</span>
-        <span class="count" id="outLen">0 字符</span>
+        <span class="pane-title"><span class="dot out"></span>结果 <span id="outModeLabel">JSON</span></span>
+        <div class="pane-tools">
+          <input class="search-input" id="search" type="text" placeholder="查找结果…" title="高亮包含关键词的行">
+          <button class="btn on" id="textViewBtn" title="文本视图">文本</button>
+          <button class="btn" id="treeViewBtn" title="可折叠 JSON 树形视图">树形</button>
+          <span class="count" id="outLen">0 字符</span>
+        </div>
       </div>
       <div class="pane-body">
         <pre id="output" class="editor" hidden></pre>
+        <div id="tree" class="tree" hidden></div>
         <div class="error-box" id="errorBox" hidden></div>
         <div class="empty-state" id="empty">
           <div class="empty-icon">{}</div>
           <div class="empty-title">等待 toString 字符串</div>
-          <div class="empty-hint">在左侧粘贴内容，或点击「填入示例」立即预览转换结果</div>
+          <div class="empty-hint">在左侧粘贴内容或整段日志，或点击「填入示例」立即预览</div>
         </div>
       </div>
     </div>
@@ -276,38 +427,93 @@
   <div class="status" id="status">
     <span class="status-dot"></span>
     <span id="statusText">输入即实时转换</span>
-    <span class="status-tip">标题栏按钮可读取 / 替换编辑器选区</span>
+    <span class="status-tip">Ctrl+Shift+J 一键转换并复制 · 标题栏按钮读取 / 替换选区</span>
   </div>
 </div>
 <script>
+  const INIT = /*__INIT__*/ {};
   const input = document.getElementById('input');
   const output = document.getElementById('output');
+  const tree = document.getElementById('tree');
   const errorBox = document.getElementById('errorBox');
   const empty = document.getElementById('empty');
   const pretty = document.getElementById('pretty');
   const includeType = document.getElementById('includeType');
+  const sortKeys = document.getElementById('sortKeys');
+  const inferNumbers = document.getElementById('inferNumbers');
+  const maskSensitive = document.getElementById('maskSensitive');
+  const batch = document.getElementById('batch');
+  const format = document.getElementById('format');
+  const keyCase = document.getElementById('keyCase');
+  const ignoreFields = document.getElementById('ignoreFields');
   const copyBtn = document.getElementById('copy');
   const status = document.getElementById('status');
   const statusText = document.getElementById('statusText');
   const inLen = document.getElementById('inLen');
   const outLen = document.getElementById('outLen');
+  const outModeLabel = document.getElementById('outModeLabel');
   const sampleType = document.getElementById('sampleType');
   const fontVal = document.getElementById('fontVal');
   const fontMinus = document.getElementById('fontMinus');
   const fontPlus = document.getElementById('fontPlus');
+  const search = document.getElementById('search');
+  const panes = document.getElementById('panes');
+  const themeBtn = document.getElementById('themeBtn');
+  const themeLabel = document.getElementById('themeLabel');
+  const historyBtn = document.getElementById('historyBtn');
+  const historyPanel = document.getElementById('historyPanel');
+  const historyList = document.getElementById('historyList');
+  const historyCount = document.getElementById('historyCount');
+  const textViewBtn = document.getElementById('textViewBtn');
+  const treeViewBtn = document.getElementById('treeViewBtn');
   const SAMPLES = {
     java: "User{id=10086, name='Alice', active=true, balance=1234.56, tags=['vip', 'beta', '中文用户'], address=Address{city='Beijing', zip='100000'}, roles=[Role{id=1, name='ADMIN'}, Role{id=2, name='USER'}], deletedAt=null}",
     lombok: "Person(name=Alice, age=28, city=null)",
     list: "[Item{id=1}, 'two', 3, true, null, [a, b]]",
     map: "{k1='v1', k2=2, k3=[a, b], nested={x=1, y=false}}",
     commons: "Person@1a2b3c[name=Alice, age=30, tags={vip, beta}, address=Address@4d5e6f[city=Beijing, zip=100000], active=true, score=null]",
-    escape: "Text{a='line1\\nline2', b=\"say \\\"hi\\\", ok\", c='C:\\\\tmp\\\\x', d='\\u4e2d'}"
+    escape: "Text{a='line1\\nline2', b=\"say \\\"hi\\\", ok\", c='C:\\\\tmp\\\\x', d='\\u4e2d'}",
+    batch: "2026-12-24 10:01:12 INFO User{name='Tom', age=3, token='abc'}\n2026-12-24 10:01:13 WARN User{name='Jerry', age=4, tags=['a,b']}\n2026-12-24 10:01:14 INFO request done",
+    python: "{'name': 'Alice', 'age': None, 'ok': True, 'items': [1, 2]}",
+    js: "{name: 'Tom', vip: false, score: 9.5, tags: ['a', 'b']}",
+    optional: "Rec{a=Optional.empty, b=Optional[Alice], c=Optional.of(42), d=String[]{'x','y'}}"
   };
 
   let seq = 0;
   let lastJson = '';
+  let lastSource = '';
+  let viewMode = 'text';
+  let history = [];
 
-  /* ---- Font size: 11px .. 24px, default 14px, persisted by the plugin ---- */
+  /* ---- Initial settings from plugin.toml schema ---- */
+  pretty.checked = INIT.pretty !== false;
+  includeType.checked = !!INIT.includeType;
+  sortKeys.checked = !!INIT.sortKeys;
+  inferNumbers.checked = !!INIT.inferNumbers;
+  maskSensitive.checked = !!INIT.maskSensitive;
+  batch.value = INIT.batch || 'auto';
+  format.value = INIT.format || 'json';
+  keyCase.value = INIT.keyCase || 'keep';
+  ignoreFields.value = INIT.ignoreFields || '';
+  outModeLabel.textContent = (format.options[format.selectedIndex] || {}).textContent || 'JSON';
+
+  /* ---- Theme: auto / light / dark ---- */
+  const THEMES = ['auto', 'light', 'dark'];
+  const THEME_NAMES = { auto: '跟随', light: '浅色', dark: '深色' };
+  let themeIndex = Math.max(0, THEMES.indexOf(INIT.theme || 'auto'));
+  function applyTheme(idx, notify) {
+    themeIndex = ((idx % THEMES.length) + THEMES.length) % THEMES.length;
+    const name = THEMES[themeIndex];
+    document.body.setAttribute('data-theme', name);
+    themeLabel.textContent = THEME_NAMES[name];
+    if (notify && typeof openidea !== 'undefined') {
+      openidea.postMessage(JSON.stringify({ op: 'theme', name }));
+    }
+  }
+  applyTheme(themeIndex, false);
+  themeBtn.onclick = () => applyTheme(themeIndex + 1, true);
+
+  /* ---- Font size: 11px .. 24px, default 14px, persisted by settings / plugin ---- */
   const BASE_PX = 12;
   const MIN_PX = 11;
   const MAX_PX = 24;
@@ -322,17 +528,16 @@
     fontMinus.disabled = next <= MIN_PX;
     fontPlus.disabled = next >= MAX_PX;
     if (notify && typeof openidea !== 'undefined') {
-      openidea.postMessage(JSON.stringify({ op: 'font', scale: next / BASE_PX }));
+      openidea.postMessage(JSON.stringify({ op: 'font', px: next }));
     }
   }
 
   const initialK = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--k'));
-  applyFont(Number.isFinite(initialK) && initialK > 0 ? initialK * BASE_PX : DEFAULT_PX, false);
+  applyFont(INIT.fontPx || (Number.isFinite(initialK) && initialK > 0 ? initialK * BASE_PX : DEFAULT_PX), false);
   fontMinus.onclick = () => applyFont(fontPx - 1, true);
   fontPlus.onclick = () => applyFont(fontPx + 1, true);
   fontVal.onclick = () => applyFont(DEFAULT_PX, true);
 
-  // Ctrl/Cmd + wheel over the window, or Ctrl/Cmd + = / - / 0
   document.addEventListener('wheel', (e) => {
     if (!(e.ctrlKey || e.metaKey)) return;
     e.preventDefault();
@@ -353,8 +558,13 @@
   }
 
   function syncOptionStyles() {
-    document.getElementById('prettyLabel').classList.toggle('active', pretty.checked);
-    document.getElementById('typeLabel').classList.toggle('active', includeType.checked);
+    ['prettyLabel', 'typeLabel', 'sortLabel', 'numLabel', 'maskLabel'].forEach((id) => {
+      const label = document.getElementById(id);
+      label.classList.toggle('active', label.querySelector('input').checked);
+    });
+    outModeLabel.textContent = (format.options[format.selectedIndex] || {}).textContent || 'JSON';
+    treeViewBtn.disabled = format.value !== 'json';
+    if (treeViewBtn.disabled && viewMode === 'tree') setViewMode('text');
   }
 
   function escapeHtml(s) {
@@ -363,7 +573,7 @@
 
   function highlightJson(src) {
     return escapeHtml(src).replace(
-      /("(?:\\.|[^"\\])*"\s*:)|("(?:\\.|[^"\\])*")|\b(true|false|null)\b|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g,
+      /("(?:\\.|[^"\\])*"\s*:)|("(?:\\.|[^"\\])*")|\b(true|false|null|True|False|None)\b|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g,
       (m, key, str, kw, num) => {
         if (key) {
           const i = key.lastIndexOf('"') + 1;
@@ -377,20 +587,93 @@
     );
   }
 
-  function showOutput(json) {
+  function renderText(json, query) {
+    const q = (query || '').trim().toLowerCase();
+    return json.split('\n').map((line, i) => {
+      const hit = q && line.toLowerCase().includes(q);
+      return '<div class="line' + (hit ? ' hit' : '') + '"><span class="ln">' + (i + 1) + '</span><span class="lc">' + highlightJson(line) + '</span></div>';
+    }).join('');
+  }
+
+  /* ---- Collapsible JSON tree ---- */
+  function renderNode(value, key, depth) {
+    const keyHtml = key === null ? '' : '<span class="j-key">"' + escapeHtml(key) + '"</span><span class="j-punc">: </span>';
+    const isObj = value !== null && typeof value === 'object';
+    if (!isObj) {
+      let scalar;
+      if (value === null) scalar = '<span class="j-kw">null</span>';
+      else if (typeof value === 'boolean') scalar = '<span class="j-kw">' + value + '</span>';
+      else if (typeof value === 'number') scalar = '<span class="j-num">' + value + '</span>';
+      else scalar = '<span class="j-str">"' + escapeHtml(String(value)) + '"</span>';
+      return '<div class="tree-row">' + keyHtml + scalar + '</div>';
+    }
+    const isArr = Array.isArray(value);
+    const entries = isArr ? value.map((v, i) => [String(i), v]) : Object.entries(value);
+    const open = '<span class="j-punc">' + (isArr ? '[' : '{') + '</span>'
+      + '<span class="tree-brief">' + entries.length + (isArr ? ' 项' : ' 个字段') + '</span>'
+      + '<span class="j-punc">' + (isArr ? ']' : '}') + '</span>';
+    const children = entries.map(([k, v]) => renderNode(v, isArr ? '[' + k + ']' : k, depth + 1)).join('');
+    return '<div class="tree-row"><span class="tree-toggle" data-act="toggle">▾</span>'
+      + keyHtml + open + '</div>'
+      + '<div class="tree-children">' + children + '</div>';
+  }
+
+  function showTree(json) {
+    try {
+      const parsed = JSON.parse(json);
+      tree.innerHTML = renderNode(parsed, null, 0);
+    } catch {
+      tree.innerHTML = '<div class="tree-brief">当前输出不是标准 JSON，请切换「文本」视图</div>';
+    }
+  }
+
+  tree.addEventListener('click', (e) => {
+    const t = e.target.closest('.tree-toggle');
+    if (!t) return;
+    const children = t.parentElement.nextElementSibling;
+    if (!children) return;
+    const hidden = children.hasAttribute('hidden');
+    if (hidden) children.removeAttribute('hidden'); else children.setAttribute('hidden', '');
+    t.textContent = hidden ? '▾' : '▸';
+  });
+
+  function setViewMode(mode) {
+    viewMode = mode;
+    const showText = mode === 'text';
+    output.hidden = !showText || !lastJson;
+    tree.hidden = showText || !lastJson;
+    textViewBtn.classList.toggle('on', showText);
+    treeViewBtn.classList.toggle('on', !showText);
+    if (lastJson && !showText) showTree(lastJson);
+    else if (showText) output.innerHTML = renderText(lastJson, search.value);
+  }
+  textViewBtn.onclick = () => setViewMode('text');
+  treeViewBtn.onclick = () => setViewMode('tree');
+  search.addEventListener('input', () => {
+    if (viewMode === 'text' && lastJson) output.innerHTML = renderText(lastJson, search.value);
+  });
+
+  function showOutput(json, source) {
     lastJson = json;
-    output.innerHTML = json ? highlightJson(json) : '';
-    output.hidden = !json;
-    errorBox.hidden = true;
+    if (source && source.trim() && (history.length === 0 || history[0].source !== source)) {
+      history.unshift({ source, json });
+      if (history.length > 20) history.pop();
+      renderHistory();
+    }
     empty.hidden = !!json;
+    errorBox.hidden = true;
     copyBtn.disabled = !json;
     outLen.textContent = json.length + ' 字符';
+    if (json) setViewMode(viewMode);
+    else { output.hidden = true; tree.hidden = true; }
   }
 
   function showError(msg) {
     lastJson = '';
     output.hidden = true;
     output.innerHTML = '';
+    tree.hidden = true;
+    tree.innerHTML = '';
     empty.hidden = true;
     errorBox.textContent = msg;
     errorBox.hidden = false;
@@ -411,14 +694,39 @@
     const id = ++seq;
     openidea.postMessage(JSON.stringify({
       op: 'convert', seq: id, text,
-      pretty: pretty.checked, includeType: includeType.checked
+      pretty: pretty.checked, includeType: includeType.checked,
+      sortKeys: sortKeys.checked, inferNumbers: inferNumbers.checked,
+      maskSensitive: maskSensitive.checked,
+      batch: batch.value, format: format.value, keyCase: keyCase.value,
+      ignoreFields: ignoreFields.value
     }));
   }
 
-  input.addEventListener('input', schedule);
-  pretty.addEventListener('change', () => { syncOptionStyles(); schedule(); });
-  includeType.addEventListener('change', () => { syncOptionStyles(); schedule(); });
+  [input].forEach((el) => el.addEventListener('input', schedule));
+  [pretty, includeType, sortKeys, inferNumbers, maskSensitive, batch, format, keyCase, ignoreFields]
+    .forEach((el) => el.addEventListener('change', () => { syncOptionStyles(); schedule(); }));
   window.addEventListener('resize', syncOptionStyles);
+
+  /* ---- History & layout ---- */
+  function renderHistory() {
+    historyCount.textContent = history.length + ' 条';
+    historyList.innerHTML = history.length
+      ? history.map((h, i) => '<button class="hist-item" data-i="' + i + '"><span class="h-in">' + escapeHtml(h.source.replace(/\s+/g, ' ').slice(0, 90)) + '</span><span class="h-out">' + escapeHtml(h.json.replace(/\s+/g, ' ').slice(0, 90)) + '</span></button>').join('')
+      : '<div class="hist-empty">暂无记录</div>';
+  }
+  historyBtn.onclick = () => { historyPanel.hidden = !historyPanel.hidden; };
+  historyList.addEventListener('click', (e) => {
+    const btn = e.target.closest('.hist-item');
+    if (!btn) return;
+    const item = history[Number(btn.dataset.i)];
+    if (item) { input.value = item.source; historyPanel.hidden = true; schedule(); }
+  });
+  document.addEventListener('click', (e) => {
+    if (!historyPanel.hidden && !historyPanel.contains(e.target) && e.target !== historyBtn) {
+      historyPanel.hidden = true;
+    }
+  });
+  document.getElementById('layoutBtn').onclick = () => panes.classList.toggle('vertical');
 
   copyBtn.onclick = async () => {
     if (!lastJson) return;
@@ -450,16 +758,22 @@
       } else if (m.op === 'result' && m.seq === seq) {
         if (m.error) showError(m.error);
         else {
-          showOutput(m.json || '');
+          showOutput(m.json || '', input.value);
           setStatus('转换成功', 'ok');
         }
       } else if (m.op === 'copied') {
         if (m.ok) setStatus('已复制 JSON 到剪贴板', 'ok');
         else setStatus(m.error || '复制失败，请手动选中结果复制', 'err');
+      } else if (m.op === 'font' && m.px) {
+        applyFont(m.px, false);
+      } else if (m.op === 'theme' && m.name) {
+        applyTheme(THEMES.indexOf(m.name), false);
       }
     });
   }
 
   syncOptionStyles();
+  renderHistory();
   schedule();
 </script>
+</body>
