@@ -1,8 +1,8 @@
 id = "str.to-json"
 name = "ToString to JSON"
 version = "1.1.0"
-description = "将 Java / Kotlin 的 toString() 对象字符串转换为 JSON，支持批量日志、Lombok、Apache Commons、Map/List、跨语言字面量；独立窗口、一键转换复制、树形视图、脱敏与多格式输出。"
-change-notes = "1.1.0：新增批量日志转换、一键转换并复制、设置持久化字号与主题、跨语言/Java 类型解析、多种输出格式与字段规范化，以及 JSON 树形视图、布局切换、历史记录和搜索高亮。"
+description = "将 Java / Kotlin 的 toString() 对象字符串与批量日志转成 JSON，支持 Lombok / Apache Commons / Map / List / Python / JS，提供独立窗口、选区替换、一键转换复制、JSON 树形视图、脱敏与多格式输出。Convert Java/Kotlin toString() objects and batch logs to JSON, with Lombok/Commons/Map/List/Python/JS support, tool window, tree view, masking and multi-format output."
+change-notes = "1.1.0 新增：批量日志转换（auto/array/ndjson/first）；一键转换并复制（Ctrl+Shift+J）；字号与明暗主题设置持久化；扩展解析（Python/JS 字面量、Optional、Java 数组类型、错误位置）；输出格式（JSON/Java 转义/YAML/Python）、字段排序、驼峰转下划线、数字推断、敏感字段脱敏与忽略字段；窗口树形视图、行号与搜索高亮、布局切换、20 条历史。\n1.1.0 What's new: batch log conversion (auto/array/ndjson/first); Convert & Copy (Ctrl+Shift+J); persisted font size and theme; expanded parser (Python/JS literals, Optional, Java array types, error positions); output formats (JSON/Java-escaped/YAML/Python), key sorting, snake_case, number inference, sensitive-field masking, ignore list; collapsible JSON tree, line numbers, search highlight, layout toggle, 20-entry history."
 authors = ["shengyx-syx"]
 license = "MIT"
 icon = "icons/to-json.svg"
